@@ -73,9 +73,9 @@ impl Confirm {
             let mut enter = false;
             if let Some((name, input)) = &mut self.typed {
                 ui.add_space(6.0);
-                ui.label(format!("Pour confirmer, écrivez « {name} » :"));
+                let label = ui.label(format!("Pour confirmer, écrivez « {name} » :"));
                 let edit = TextEdit::singleline(input).desired_width(f32::INFINITY).id_salt("nom à recopier");
-                let response = ui.add(edit);
+                let response = ui.add(edit).labelled_by(label.id);
                 if input.is_empty() && ui.memory(|memory| memory.focused().is_none()) {
                     response.request_focus();
                 }

@@ -51,3 +51,8 @@ winresource = "0.1"
 
 [dev-dependencies]
 egui_kittest = "0.38"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+axum = "0.8"
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }

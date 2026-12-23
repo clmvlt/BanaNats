@@ -636,13 +636,13 @@ impl Sheet {
     fn ui(&mut self, ui: &mut Ui) -> (bool, bool) {
         let mut answer = (false, false);
         ScrollArea::vertical().id_salt("saisie de la fiche").auto_shrink(false).show(ui, |ui| {
-            input::field(ui, "Nom", "", |ui| ui.add(input::text(&mut self.name, "")));
-            input::field(ui, "Description", "", |ui| ui.add(input::text(&mut self.description, "")));
+            input::field(ui, "Nom", "", |ui| input::add(ui, input::text(&mut self.name, "")));
+            input::field(ui, "Description", "", |ui| input::add(ui, input::text(&mut self.description, "")));
             input::field(ui, "Métadonnées", "Une par ligne : « nom: valeur ».", |ui| {
-                ui.add(input::mono(input::area(&mut self.metadata, "culture: banane", 3)))
+                input::add(ui, input::mono(input::area(&mut self.metadata, "culture: banane", 3)))
             });
             input::field(ui, "En-têtes", "Un par ligne : « Nom: valeur ».", |ui| {
-                ui.add(input::mono(input::area(&mut self.headers, "Content-Type: image/png", 3)))
+                input::add(ui, input::mono(input::area(&mut self.headers, "Content-Type: image/png", 3)))
             });
             let problem = self.body().err();
             if let Some(problem) = &problem {

@@ -144,7 +144,7 @@ impl ConfigForm {
         let footer = 46.0;
         let room = (ui.available_height() - footer).max(80.0);
         ScrollArea::vertical().id_salt("configuration").auto_shrink(false).max_height(room).show(ui, |ui| {
-            ui.set_max_width(680.0);
+            ui.set_max_width(ui.available_width().min(680.0));
             if let Some(raw) = &mut self.raw {
                 widgets::small(ui, "Les noms sont ceux de l'API de NATS ; les durées sont en nanosecondes.");
                 code::editor(ui, "configuration json", raw, Language::Json, 18);
@@ -386,11 +386,11 @@ fn edit(ui: &mut Ui, field: &Field, current: &Value, draft: &mut Draft) -> Optio
     match &field.kind {
         Kind::Switch => None,
         Kind::Text => {
-            let changed = ui.add(input::text(&mut draft.text, "")).changed();
+            let changed = input::add(ui, input::text(&mut draft.text, "")).changed();
             changed.then(|| (!draft.text.is_empty()).then(|| draft.text.clone().into()))
         }
         Kind::Name { forbidden, hint } => {
-            let changed = ui.add(input::text(&mut draft.text, hint)).changed();
+            let changed = input::add(ui, input::text(&mut draft.text, hint)).changed();
             if changed {
                 let refused: Vec<char> = draft.text.chars().filter(|c| forbidden(*c)).collect();
                 draft.text.retain(|c| !forbidden(c));
@@ -407,7 +407,7 @@ fn edit(ui: &mut Ui, field: &Field, current: &Value, draft: &mut Draft) -> Optio
         Kind::Subjects => {
             let rows = (draft.text.lines().count() + 1).clamp(2, 8);
             let hint = "un sujet par ligne, par exemple recolte.>";
-            ui.add(input::mono(input::area(&mut draft.text, hint, rows))).changed().then(|| {
+            input::add(ui, input::mono(input::area(&mut draft.text, hint, rows))).changed().then(|| {
                 let subjects = draft.text.split(|c: char| c.is_whitespace() || c == ',');
                 let subjects: Vec<Value> = subjects.filter(|subject| !subject.is_empty()).map(Value::from).collect();
                 (!subjects.is_empty()).then(|| subjects.into())
@@ -415,7 +415,7 @@ fn edit(ui: &mut Ui, field: &Field, current: &Value, draft: &mut Draft) -> Optio
         }
         Kind::Number { empty } => {
             let hint = if empty.is_some() { "sans limite" } else { "" };
-            ui.add(input::text(&mut draft.text, hint)).changed().then(|| {
+            input::add(ui, input::text(&mut draft.text, hint)).changed().then(|| {
                 let text: String = draft.text.chars().filter(|c| !c.is_whitespace()).collect();
                 let number = text.parse::<i64>().ok().filter(|n| *n >= 0);
                 draft.error = if text.is_empty() || number.is_some() { String::new() } else { "un nombre entier est attendu".into() };
@@ -434,7 +434,7 @@ fn edit(ui: &mut Ui, field: &Field, current: &Value, draft: &mut Draft) -> Optio
         }
         Kind::Date => {
             let example = Local::now().format(DATE_FORMAT).to_string();
-            ui.add(input::text(&mut draft.text, &example)).changed().then(|| {
+            input::add(ui, input::text(&mut draft.text, &example)).changed().then(|| {
                 let date = read_date(&draft.text);
                 let blank = draft.text.trim().is_empty();
                 draft.error = if blank || date.is_some() { String::new() } else { "date attendue, par exemple 31/01/2026 08:30".into() };
@@ -447,8 +447,8 @@ fn edit(ui: &mut Ui, field: &Field, current: &Value, draft: &mut Draft) -> Optio
             for (i, (key, value)) in draft.pairs.iter_mut().enumerate() {
                 ui.horizontal(|ui| {
                     let width = (ui.available_width() - 40.0) / 2.0;
-                    ui.add(input::text(key, "nom").desired_width(width));
-                    ui.add(input::text(value, "valeur").desired_width(width - 8.0));
+                    input::add(ui, input::text(key, "nom").desired_width(width));
+                    input::add(ui, input::text(value, "valeur").desired_width(width - 8.0));
                     if icon_button(ui, icon::X, "Retirer").clicked() {
                         removed = Some(i);
                     }
@@ -481,8 +481,8 @@ fn amount_field(
     let changed = ui
         .horizontal(|ui| {
             let width = ui.available_width() - 92.0;
-            let typed = ui.add(input::text(&mut draft.text, hint).desired_width(width)).changed();
-            input::select(ui, "unité", &mut draft.unit, units, 82.0) | typed
+            let typed = input::add(ui, input::text(&mut draft.text, hint).desired_width(width)).changed();
+            input::select(ui, "Unité", &mut draft.unit, units, 82.0) | typed
         })
         .inner;
     changed.then(|| {

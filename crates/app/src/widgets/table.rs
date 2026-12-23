@@ -1,7 +1,7 @@
 //! Un tableau qui ne dessine que ses lignes visibles : cent mille lignes coûtent autant
 //! que trente.
 
-use std::{collections::HashSet, fmt::Debug, hash::Hash};
+use std::{collections::HashSet, fmt::{Debug, Display}, hash::Hash};
 
 use eframe::egui::{
     self, Align, Color32, CursorIcon, EventFilter, Id, Key, Layout, Modifiers, Rect, RichText, ScrollArea, Sense,
@@ -143,7 +143,7 @@ pub struct Table<'a, K> {
     pub checkable: bool,
 }
 
-impl<K: Clone + Eq + Hash + Debug> Table<'_, K> {
+impl<K: Clone + Eq + Hash + Debug + Display> Table<'_, K> {
     pub fn show(
         self,
         ui: &mut Ui,
@@ -321,7 +321,7 @@ impl<K: Clone + Eq + Hash + Debug> Table<'_, K> {
         };
         ui.painter().rect_filled(rect, 0.0, fill);
         ui.painter().hline(rect.x_range(), rect.bottom() - 0.5, Stroke::new(1.0, palette.line.gamma_multiply(0.55)));
-        response.widget_info(|| WidgetInfo::selected(Role::Button, true, opened, "Ligne"));
+        response.widget_info(|| WidgetInfo::selected(Role::Button, true, opened, format!("Ouvrir {key}")));
         if response.clicked() {
             state.anchor = Some(key.clone());
             output.clicked = Some(row);
@@ -329,7 +329,7 @@ impl<K: Clone + Eq + Hash + Debug> Table<'_, K> {
         if self.checkable {
             let place = Rect::from_min_size(rect.min, vec2(CHECK, ROW));
             let response = ui.interact(place, row_id.with("case"), Sense::click());
-            response.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, checked, "Sélectionner la ligne"));
+            response.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, checked, format!("Sélectionner {key}")));
             check(ui, place, checked, false, response.hovered());
             if response.clicked() {
                 let range = ui.input(|input| input.modifiers.shift).then(|| self.position(state, state.anchor.as_ref()));

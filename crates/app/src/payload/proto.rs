@@ -59,7 +59,7 @@ impl ProtoView {
             let choices: Vec<_> =
                 schemas.proto.messages().map(|name| (Some(name.to_owned()), name.to_owned())).collect();
             let width = (ui.available_width() - 150.0).clamp(120.0, 340.0);
-            if input::select(ui, "type protobuf", &mut message, &choices, width)
+            if input::select(ui, "Type Protobuf", &mut message, &choices, width)
                 && let Some(chosen) = &message
             {
                 cx.prefs.borrow_mut().proto_types.choose(subject, chosen);

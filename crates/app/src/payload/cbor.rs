@@ -105,7 +105,7 @@ pub fn rule_select(
     choices.extend(schemas.choices());
     let mut rule = current.unwrap_or(NO_RULE).to_owned();
     let width = (ui.available_width() - 40.0).clamp(120.0, 300.0);
-    let changed = input::select(ui, "règle cddl", &mut rule, &choices, width);
+    let changed = input::select(ui, "Règle CDDL", &mut rule, &choices, width);
     if icon_button(ui, icon::ARROW_CLOCKWISE, "Recharger les schémas").clicked() {
         schemas::reload(cx);
     }

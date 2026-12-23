@@ -255,7 +255,7 @@ pub fn page<R>(ui: &mut Ui, content: impl FnOnce(&mut Ui) -> R) -> R {
 pub fn scroll_page(ui: &mut Ui, width: f32, content: impl FnOnce(&mut Ui)) {
     egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
         page(ui, |ui| {
-            ui.set_max_width(width);
+            ui.set_max_width(ui.available_width().min(width));
             content(ui);
         });
     });

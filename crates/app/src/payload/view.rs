@@ -39,7 +39,7 @@ impl PayloadView {
         let hash = self.hash(bytes);
         let mut format = cx.prefs.borrow().view_format;
         ui.horizontal(|ui| {
-            if input::select(ui, "format de lecture", &mut format, &Format::ALL, 130.0) {
+            if input::select(ui, "Format de lecture", &mut format, &Format::ALL, 130.0) {
                 cx.prefs.borrow_mut().view_format = format;
             }
             if icon_button(ui, icon::COPY, "Copier le contenu").clicked() {

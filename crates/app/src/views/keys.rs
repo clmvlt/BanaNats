@@ -338,7 +338,7 @@ fn show_key(
             .collect();
         let mut current = shown.revision;
         input::field(ui, "Version", "", |ui| {
-            if input::select(ui, "version", &mut current, &choices, f32::INFINITY) {
+            if input::select(ui, "Version", &mut current, &choices, f32::INFINITY) {
                 *revision = Some(current).filter(|current| *current != entry.revision);
             }
         });
@@ -376,14 +376,14 @@ impl Writing {
         ScrollArea::vertical().id_salt("écriture").auto_shrink(false).show(ui, |ui| {
             if self.is_new {
                 input::field(ui, "Clé", "", |ui| {
-                    ui.add(input::mono(input::text(&mut self.key, "parcelle.nord.temperature")))
+                    input::add(ui, input::mono(input::text(&mut self.key, "parcelle.nord.temperature")))
                 });
             }
             let key = self.key.trim().to_owned();
             input::field(ui, "Valeur", "", |ui| self.editor.ui(ui, cx, &format!("$KV.{bucket}.{key}"), 12));
             if per_key_ttl {
                 input::field(ui, "Durée de vie, en secondes", "Laissez vide pour garder la valeur sans limite.", |ui| {
-                    ui.add(input::text(&mut self.ttl, "3600").desired_width(140.0))
+                    input::add(ui, input::text(&mut self.ttl, "3600").desired_width(140.0))
                 });
             }
             let (bytes, ttl) = (self.editor.bytes(), read_ttl(if per_key_ttl { &self.ttl } else { "" }));

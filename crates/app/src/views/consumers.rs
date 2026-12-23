@@ -277,7 +277,7 @@ impl Consumers {
             ui.add(Label::new("Plus aucun message ne sera livré jusqu'à la date indiquée. Rien n'est perdu.").wrap());
             ui.add_space(6.0);
             input::field(ui, "Reprise automatique le", "Par exemple 31/01/2026 08:30.", |ui| {
-                ui.add(input::text(&mut pause.until, "31/01/2026 08:30"))
+                input::add(ui, input::text(&mut pause.until, "31/01/2026 08:30"))
             });
             let until = read_date(&pause.until);
             let problem = match &until {

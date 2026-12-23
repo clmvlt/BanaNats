@@ -70,7 +70,7 @@ pub fn editor(ui: &mut Ui, id: &str, text: &mut String, language: Language, rows
         .margin(vec2(10.0, 8.0))
         .lock_focus(true)
         .layouter(&mut layouter);
-    ui.add(edit)
+    super::input::add(ui, edit)
 }
 
 /// Un texte en lecture seule, sélectionnable, qui remplit la place disponible.

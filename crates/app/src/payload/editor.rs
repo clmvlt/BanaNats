@@ -123,7 +123,7 @@ impl PayloadEditor {
             self.prepare(cx, loaded.as_deref(), subject);
         }
         ui.horizontal_wrapped(|ui| {
-            if input::select(ui, "format de saisie", &mut format, &Format::EDITABLE, 110.0) {
+            if input::select(ui, "Format de saisie", &mut format, &Format::EDITABLE, 110.0) {
                 self.change_format(cx, format);
             }
             if self.format == Format::Json && self.locked.is_empty() {

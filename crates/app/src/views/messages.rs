@@ -393,7 +393,7 @@ impl Messages {
                 (StartKind::Date, "À partir du"),
             ];
             let mut changed = false;
-            if input::select(ui, "départ", &mut self.start_kind, &kinds, 134.0) {
+            if input::select(ui, "Point de départ", &mut self.start_kind, &kinds, 134.0) {
                 self.start_text = match self.start_kind {
                     StartKind::Latest => String::new(),
                     StartKind::Sequence => info["state"]["first_seq"].as_u64().unwrap_or(1).max(1).to_string(),
@@ -403,7 +403,7 @@ impl Messages {
             }
             if self.start_kind != StartKind::Latest {
                 let width = if self.start_kind == StartKind::Date { 140.0 } else { 90.0 };
-                let typed = ui.add(input::text(&mut self.start_text, "").desired_width(width));
+                let typed = input::add(ui, input::text(&mut self.start_text, "").desired_width(width));
                 changed |= typed.changed();
                 if self.typed_start().is_none() {
                     let expected = if self.start_kind == StartKind::Date { "31/01/2026 08:30" } else { "un nombre" };
@@ -424,7 +424,7 @@ impl Messages {
                 self.reload();
                 cx.cache.refresh(&path(&self.connection, &["stream"]));
             }
-            if button(ui, Look::Normal, icon::PAPER_PLANE_TILT, "Envoyer").clicked() {
+            if button(ui, Look::Normal, icon::PAPER_PLANE_TILT, "Nouveau message").clicked() {
                 let form = MessageForm::new(cx, &self.connection, suggested_subject(info));
                 next = Some(Side::Compose(Box::new(form)));
             }

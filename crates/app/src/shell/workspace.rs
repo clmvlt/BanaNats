@@ -26,8 +26,6 @@ pub struct Workspace {
     /// Les onglets utilisés, le plus récent à la fin.
     recent: Vec<Tab>,
     home: Box<dyn View>,
-    /// L'onglet à faire défiler jusqu'à l'écran.
-    reveal: Option<Tab>,
 }
 
 impl Workspace {
@@ -48,7 +46,7 @@ impl Workspace {
         }
         cx.prefs.borrow_mut().layout = layout;
         let home = views::create(&Tab::alone(TabKind::Home));
-        Self { tree, views: HashMap::new(), recent: Vec::new(), home, reveal: None }
+        Self { tree, views: HashMap::new(), recent: Vec::new(), home }
     }
 
     /// L'onglet utilisé en dernier.
@@ -93,7 +91,6 @@ impl Workspace {
             names,
             views: &mut self.views,
             recent: &mut self.recent,
-            reveal: &mut self.reveal,
             closing: Vec::new(),
             splitting: None,
             changed: false,
@@ -123,7 +120,6 @@ impl Workspace {
     }
 
     fn open(&mut self, tab: Tab) {
-        self.reveal = Some(tab.clone());
         if let Some(id) = self.tree.tiles.find_pane(&tab) {
             self.tree.make_active(|tile, _| tile == id);
             return self.touch(&tab);
@@ -211,7 +207,6 @@ struct Desk<'a> {
     names: &'a HashMap<String, String>,
     views: &'a mut HashMap<Tab, Box<dyn View>>,
     recent: &'a mut Vec<Tab>,
-    reveal: &'a mut Option<Tab>,
     closing: Vec<Tab>,
     splitting: Option<(TileId, LinearDir)>,
     changed: bool,
@@ -273,8 +268,10 @@ impl Behavior<Tab> for Desk<'_> {
         let (_, rect) = ui.allocate_space(vec2(width, ui.available_height()));
         let response = ui.interact(rect, id, Sense::click_and_drag());
         response.widget_info(|| WidgetInfo::selected(Role::Tab, true, state.active, &title));
-        if self.reveal.as_ref() == Some(&tab) {
-            *self.reveal = None;
+        // l'onglet actif reste visible quand il change ou quand sa zone change de taille
+        let (memory, seen) = (ui.scope_id().with("onglet visible"), (tile, ui.clip_rect().width() as i32));
+        if state.active && ui.data(|data| data.get_temp(memory)) != Some(seen) {
+            ui.data_mut(|data| data.insert_temp(memory, seen));
             response.scroll_to_me(None);
         }
         if state.is_being_dragged || !ui.is_rect_visible(rect) {

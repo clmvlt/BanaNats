@@ -193,7 +193,7 @@ impl ConnectionForm {
     pub fn ui(&mut self, ui: &mut Ui, action: &str, busy: bool) -> bool {
         let room = (ui.available_height() - 46.0).max(80.0);
         ScrollArea::vertical().id_salt("réglages").auto_shrink(false).max_height(room).show(ui, |ui| {
-            ui.set_max_width(620.0);
+            ui.set_max_width(ui.available_width().min(620.0));
             self.fields(ui);
         });
         ui.separator();
@@ -213,12 +213,12 @@ impl ConnectionForm {
 
     fn fields(&mut self, ui: &mut Ui) {
         let draft = &mut self.draft;
-        input::field(ui, "Nom", "", |ui| ui.add(input::text(&mut draft.name, "Verger de production")));
+        input::field(ui, "Nom", "", |ui| input::add(ui, input::text(&mut draft.name, "Verger de production")));
         input::field(ui, "Serveurs", "Un par ligne. Le port 4222 est utilisé si aucun n'est indiqué.", |ui| {
-            ui.add(input::mono(input::area(&mut self.hosts, "nats://localhost:4222", 2)))
+            input::add(ui, input::mono(input::area(&mut self.hosts, "nats://localhost:4222", 2)))
         });
         input::field(ui, "Authentification", "", |ui| {
-            input::select(ui, "méthode d'authentification", &mut self.mode, &AuthMode::ALL, f32::INFINITY)
+            input::select(ui, "Authentification", &mut self.mode, &AuthMode::ALL, f32::INFINITY)
         });
         if self.mode != AuthMode::None {
             auth_fields(ui, Self::auth(&mut draft.auth, self.mode));
@@ -244,39 +244,39 @@ impl ConnectionForm {
             (MetricsSource::Nats, "Compte système NATS"),
         ];
         input::field(ui, "Source des statistiques", help, |ui| {
-            input::select(ui, "statistiques", &mut self.metrics, &sources, f32::INFINITY)
+            input::select(ui, "Source des statistiques", &mut self.metrics, &sources, f32::INFINITY)
         });
         match self.metrics {
             MetricsSource::None => {}
             MetricsSource::Http => {
                 input::field(ui, "Adresse de supervision", "", |ui| {
-                    ui.add(input::text(&mut draft.metrics.http_source.url, "http://localhost:8222"))
+                    input::add(ui, input::text(&mut draft.metrics.http_source.url, "http://localhost:8222"))
                 });
             }
             MetricsSource::Nats => {
                 let auth = &mut draft.metrics.nats_source.auth;
                 let help = "Un utilisateur du compte système, seul autorisé à lire les statistiques.";
                 input::field(ui, "Identification sur le compte système", help, |ui| {
-                    input::select(ui, "compte système", &mut auth.mode, &AuthMode::ALL, f32::INFINITY)
+                    input::select(ui, "Compte système", &mut auth.mode, &AuthMode::ALL, f32::INFINITY)
                 });
                 ui.push_id("compte système", |ui| auth_fields(ui, auth));
             }
         }
         ui.separator();
         let help = "À renseigner seulement si vos droits l'exigent. Par défaut _INBOX.";
-        input::field(ui, "Préfixe des réponses", help, |ui| ui.add(input::text(&mut draft.inbox_prefix, "_INBOX")));
+        input::field(ui, "Préfixe des réponses", help, |ui| input::add(ui, input::text(&mut draft.inbox_prefix, "_INBOX")));
     }
 }
 
 fn file_field(ui: &mut Ui, name: &str, help: &str, value: &mut String) {
-    input::field(ui, name, help, |ui| ui.add(input::text(value, "/chemin/vers/le/fichier.pem")));
+    input::field(ui, name, help, |ui| input::add(ui, input::text(value, "/chemin/vers/le/fichier.pem")));
 }
 
 fn auth_fields(ui: &mut Ui, auth: &mut Auth) {
     match auth.mode {
         AuthMode::None => {}
         AuthMode::UserPassword => {
-            input::field(ui, "Utilisateur", "", |ui| ui.add(input::text(&mut auth.username, "")));
+            input::field(ui, "Utilisateur", "", |ui| input::add(ui, input::text(&mut auth.username, "")));
             input::field(ui, "Mot de passe", "", |ui| input::secret(ui, &mut auth.password, ""));
         }
         AuthMode::Token => {
@@ -293,7 +293,7 @@ fn auth_fields(ui: &mut Ui, auth: &mut Auth) {
         }
         AuthMode::CredsFile => {
             input::field(ui, "Fichier .creds", "Relu à chaque connexion.", |ui| {
-                ui.add(input::text(&mut auth.creds, "/chemin/vers/utilisateur.creds"))
+                input::add(ui, input::text(&mut auth.creds, "/chemin/vers/utilisateur.creds"))
             });
         }
     }
@@ -317,10 +317,26 @@ fn with_report(ui: &mut Ui, cx: &Cx, connection: &Connection, show: impl FnOnce(
     }
 }
 
+const TILE: f32 = 178.0;
+
+/// Des chiffres en cartes, sur autant de colonnes que la largeur le permet.
+fn tiles(ui: &mut Ui, tiles: &[(&str, String, String)]) {
+    const GAP: f32 = 10.0;
+    let columns = (((ui.available_width() + GAP) / (TILE + GAP)) as usize).clamp(1, tiles.len());
+    let width = ((ui.available_width() + GAP) / columns as f32 - GAP).min(1.5 * TILE);
+    ui.spacing_mut().item_spacing = vec2(GAP, GAP);
+    for row in tiles.chunks(columns) {
+        ui.horizontal(|ui| {
+            for (name, value, detail) in row {
+                ui.allocate_ui(vec2(width, 0.0), |ui| tile(ui, name, value, detail));
+            }
+        });
+    }
+}
+
 fn tile(ui: &mut Ui, name: &str, value: &str, detail: &str) {
     widgets::card(ui, |ui| {
-        ui.set_width(168.0);
-        ui.set_height(58.0);
+        ui.set_width(ui.available_width());
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             widgets::small(ui, name);
@@ -344,22 +360,21 @@ fn server(ui: &mut Ui, report: &Value) {
             widgets::fact(ui, "Cluster", cluster);
         }
         ui.add_space(10.0);
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
-            let messages = |key: &str| format!("{} au total", format::integer(number(varz, key)));
-            let bytes = |key: &str| format!("{} au total", format::bytes(number(varz, key)));
-            tile(ui, "Messages reçus", &flow("rate_in_msgs_sec", format::rate), &messages("in_msgs"));
-            tile(ui, "Messages envoyés", &flow("rate_out_msgs_sec", format::rate), &messages("out_msgs"));
-            tile(ui, "Données reçues", &flow("rate_in_bytes_sec", size), &bytes("in_bytes"));
-            tile(ui, "Données envoyées", &flow("rate_out_bytes_sec", size), &bytes("out_bytes"));
-            let cpu = varz["cpu"].as_f64().unwrap_or_default();
-            tile(ui, "Processeur", &format!("{} %", format!("{cpu:.1}").replace('.', ",")), &cores(varz));
-            tile(ui, "Mémoire", &format::bytes(number(varz, "mem")), "utilisée par le serveur");
-            let total = format!("{} depuis le démarrage", format::integer(number(varz, "total_connections")));
-            tile(ui, "Clients", &format::integer(number(varz, "connections")), &total);
-            let slow = format!("{} clients trop lents", format::integer(number(varz, "slow_consumers")));
-            tile(ui, "Abonnements", &format::integer(number(varz, "subscriptions")), &slow);
-        });
+        let messages = |key: &str| format!("{} au total", format::integer(number(varz, key)));
+        let bytes = |key: &str| format!("{} au total", format::bytes(number(varz, key)));
+        let cpu = format!("{:.1} %", varz["cpu"].as_f64().unwrap_or_default()).replace('.', ",");
+        let count = |key: &str| format::integer(number(varz, key));
+        let general = [
+            ("Messages reçus", flow("rate_in_msgs_sec", format::rate), messages("in_msgs")),
+            ("Messages envoyés", flow("rate_out_msgs_sec", format::rate), messages("out_msgs")),
+            ("Données reçues", flow("rate_in_bytes_sec", size), bytes("in_bytes")),
+            ("Données envoyées", flow("rate_out_bytes_sec", size), bytes("out_bytes")),
+            ("Processeur", cpu, cores(varz)),
+            ("Mémoire", format::bytes(number(varz, "mem")), "utilisée par le serveur".into()),
+            ("Clients", count("connections"), format!("{} depuis le démarrage", count("total_connections"))),
+            ("Abonnements", count("subscriptions"), format!("{} clients trop lents", count("slow_consumers"))),
+        ];
+        tiles(ui, &general);
         let jetstream = &varz["jetstream"];
         let stats = &jetstream["stats"];
         if !stats.is_object() {
@@ -367,18 +382,17 @@ fn server(ui: &mut Ui, report: &Value) {
         }
         ui.add_space(14.0);
         widgets::subtitle(ui, "JetStream");
-        ui.add_space(4.0);
         let limit = |key: &str| match jetstream["config"][key].as_i64() {
             Some(limit) if limit > 0 => format!("sur {}", format::bytes(limit as u64)),
             _ => "sans limite".into(),
         };
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
-            tile(ui, "Sur disque", &format::bytes(number(stats, "storage")), &limit("max_storage"));
-            tile(ui, "En mémoire", &format::bytes(number(stats, "memory")), &limit("max_memory"));
-            let errors = format!("{} erreurs", format::integer(number(&stats["api"], "errors")));
-            tile(ui, "Appels à l'API", &format::integer(number(&stats["api"], "total")), &errors);
-        });
+        let api = |key: &str| format::integer(number(&stats["api"], key));
+        let storage = [
+            ("Sur disque", format::bytes(number(stats, "storage")), limit("max_storage")),
+            ("En mémoire", format::bytes(number(stats, "memory")), limit("max_memory")),
+            ("Appels à l'API", api("total"), format!("{} erreurs", api("errors"))),
+        ];
+        tiles(ui, &storage);
     });
 }
 

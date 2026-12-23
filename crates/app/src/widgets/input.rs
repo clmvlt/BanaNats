@@ -1,19 +1,39 @@
 //! Champs de saisie.
 
 use eframe::egui::{
-    self, Color32, ComboBox, CursorIcon, FontSelection, Label, Response, RichText, Sense, Stroke, TextEdit, Ui,
+    self, Color32, ComboBox, CursorIcon, FontSelection, Id, Label, Response, RichText, Sense, Stroke, TextEdit, Ui,
     Role, WidgetInfo, vec2,
 };
 
 use super::icon;
 use crate::theme::{CONTROL, Palette};
 
+/// Où l'on retient le nom du champ en cours d'affichage.
+fn field_name() -> Id {
+    Id::unique("nom du champ")
+}
+
+/// Relie une saisie au nom de son champ, pour les lecteurs d'écran.
+pub fn named(ui: &Ui, response: Response) -> Response {
+    match ui.data(|data| data.get_temp::<Id>(field_name())) {
+        Some(name) => response.labelled_by(name),
+        None => response,
+    }
+}
+
+pub fn add(ui: &mut Ui, edit: TextEdit<'_>) -> Response {
+    let response = ui.add(edit);
+    named(ui, response)
+}
+
 /// Le nom d'un champ au-dessus de sa saisie, et une explication dessous.
 pub fn field<R>(ui: &mut Ui, name: &str, help: &str, content: impl FnOnce(&mut Ui) -> R) -> R {
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
-        ui.label(RichText::new(name).size(12.5));
+        let label = ui.label(RichText::new(name).size(12.5)).id;
+        ui.data_mut(|data| data.insert_temp(field_name(), label));
         let result = content(ui);
+        ui.data_mut(|data| data.remove::<Id>(field_name()));
         if !help.is_empty() {
             let color = Palette::of(ui).muted;
             ui.add(Label::new(RichText::new(help).small().color(color)).wrap());
@@ -50,7 +70,7 @@ pub fn secret(ui: &mut Ui, value: &mut String, hint: &str) -> Response {
     let mut visible = ui.data(|data| data.get_temp(id)).unwrap_or(false);
     ui.horizontal(|ui| {
         let width = ui.available_width() - CONTROL - 6.0;
-        let response = ui.add(text(value, hint).password(!visible).desired_width(width));
+        let response = add(ui, text(value, hint).password(!visible).desired_width(width));
         let (symbol, name) = if visible { (icon::EYE_SLASH, "Masquer") } else { (icon::EYE, "Afficher") };
         if super::icon_button(ui, symbol, name).clicked() {
             visible = !visible;
@@ -107,10 +127,11 @@ pub fn switch_if(ui: &mut Ui, enabled: bool, on: &mut bool, name: &str) -> bool 
     before != *on
 }
 
-/// Une liste déroulante. Vrai si le choix a changé.
+/// Une liste déroulante. Vrai si le choix a changé. `name` la désigne quand elle n'est
+/// pas dans un champ nommé.
 pub fn select<T: Clone + PartialEq, S: AsRef<str>>(
     ui: &mut Ui,
-    id: impl std::hash::Hash + std::fmt::Debug,
+    name: &str,
     value: &mut T,
     choices: &[(T, S)],
     width: f32,
@@ -118,16 +139,22 @@ pub fn select<T: Clone + PartialEq, S: AsRef<str>>(
     let shown = choices.iter().find(|(choice, _)| choice == value).map_or("—", |(_, name)| name.as_ref());
     let before = value.clone();
     let room = ui.available_width();
-    ComboBox::from_id_salt(("choix", id))
+    let list = ComboBox::from_id_salt(("choix", name))
         .selected_text(shown)
         .width(if width.is_finite() { width } else { room })
         .height(320.0)
         .truncate()
         .show_ui(ui, |ui| {
-            for (choice, name) in choices {
-                ui.selectable_value(value, choice.clone(), name.as_ref());
+            for (choice, shown) in choices {
+                ui.selectable_value(value, choice.clone(), shown.as_ref());
             }
         });
+    let response = named(ui, list.response);
+    response.widget_info(|| {
+        let mut info = WidgetInfo::labeled(Role::ComboBox, true, name);
+        info.current_text_value = Some(shown.to_owned());
+        info
+    });
     before != *value
 }
 

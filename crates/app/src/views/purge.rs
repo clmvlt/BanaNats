@@ -78,7 +78,7 @@ impl PurgeDialog {
                 .then(|| self.last_only = true);
             if self.last_only {
                 input::field(ui, "Nombre de messages à effacer, en partant du plus récent", "", |ui| {
-                    if ui.add(input::text(&mut self.count, "100")).changed() {
+                    if input::add(ui, input::text(&mut self.count, "100")).changed() {
                         self.count.retain(|c| c.is_ascii_digit());
                     }
                 });

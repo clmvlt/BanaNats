@@ -250,7 +250,7 @@ impl Import {
             }
             let help = "Le plus souvent ~/.config/nats/context, ou le chemin d'un seul fichier .json.";
             input::field(ui, "Dossier des contextes", help, |ui| {
-                ui.add(input::text(&mut self.path, "/home/moi/.config/nats/context"));
+                input::add(ui, input::text(&mut self.path, "/home/moi/.config/nats/context"));
             });
             let ready = !self.path.trim().is_empty() && self.task.is_none();
             if button_if(ui, ready, Look::Primary, icon::DOWNLOAD_SIMPLE, "Importer").clicked() {

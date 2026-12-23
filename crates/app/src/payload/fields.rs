@@ -300,25 +300,25 @@ fn edit_control(ui: &mut Ui, schema: &Schema, node: &mut Node) {
         }
         Control::Select { options, chosen } => {
             let choices: Vec<_> = options.iter().enumerate().map(|(i, (name, _))| (Some(i), name.as_str())).collect();
-            input::select(ui, "option", chosen, &choices, f32::INFINITY);
+            input::select(ui, "Option", chosen, &choices, f32::INFINITY);
         }
         Control::Text(text) => {
             let rows = text.lines().count().clamp(1, 8);
             if rows > 1 {
-                ui.add(input::area(text, "", rows));
+                input::add(ui, input::area(text, "", rows));
             } else {
-                ui.add(input::text(text, ""));
+                input::add(ui, input::text(text, ""));
             }
         }
         Control::Number { text, kind } => {
             let hint = if *kind == NumberKind::Integer { "nombre entier" } else { "nombre" };
-            ui.add(input::text(text, hint));
+            input::add(ui, input::text(text, hint));
         }
         Control::Bytes(text) => {
-            ui.add(input::mono(input::text(text, "hexadécimal, par exemple 01ff")));
+            input::add(ui, input::mono(input::text(text, "hexadécimal, par exemple 01ff")));
         }
         Control::Notation(text) => {
-            ui.add(input::mono(input::area(text, "valeur en notation CBOR, par exemple [1, \"deux\"]", 2)));
+            input::add(ui, input::mono(input::area(text, "valeur en notation CBOR, par exemple [1, \"deux\"]", 2)));
         }
         Control::Map(rows) => edit_rows(ui, schema, rows),
         Control::List { items, template, min, max } => {
@@ -346,7 +346,7 @@ fn edit_control(ui: &mut Ui, schema: &Schema, node: &mut Node) {
         Control::Variants { labels, chosen, node: inner, .. } => {
             let choices: Vec<_> = labels.iter().enumerate().map(|(i, name)| (i, name.as_str())).collect();
             let mut index = *chosen;
-            if input::select(ui, "forme", &mut index, &choices, f32::INFINITY) {
+            if input::select(ui, "Forme", &mut index, &choices, f32::INFINITY) {
                 variant = Some(index);
             }
             ui.push_id("forme choisie", |ui| edit_node(ui, schema, inner));

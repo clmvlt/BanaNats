@@ -69,12 +69,12 @@ impl MessageForm {
         }
         let subject = self.subject.trim().to_owned();
         input::field(ui, "Sujet", "", |ui| {
-            ui.add(input::mono(input::text(&mut self.subject, "recolte.martinique.lot-42")))
+            input::add(ui, input::mono(input::text(&mut self.subject, "recolte.martinique.lot-42")))
         });
         input::field(ui, "Contenu", "", |ui| self.editor.ui(ui, cx, &subject, 10));
         input::switch(ui, &mut self.headers_open, "Ajouter des en-têtes");
         if self.headers_open {
-            ui.add(input::mono(input::area(&mut self.headers, "Nom: valeur", 3)));
+            input::add(ui, input::mono(input::area(&mut self.headers, "Nom: valeur", 3)));
         }
         ui.add_space(6.0);
         let headers = if self.headers_open { read_headers(&self.headers) } else { Ok(Headers::new()) };

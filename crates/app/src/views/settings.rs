@@ -21,14 +21,14 @@ impl View for SettingsView {
             ui.add_space(8.0);
             let (mut theme, mut page) = (cx.prefs.borrow().theme, cx.prefs.borrow().page_size);
             input::field(ui, "Thème", "", |ui| {
-                if input::select(ui, "thème", &mut theme, &Mode::ALL, 240.0) {
+                if input::select(ui, "Thème", &mut theme, &Mode::ALL, 240.0) {
                     cx.prefs.borrow_mut().theme = theme;
                     theme.apply(ui.ctx());
                 }
             });
             let sizes = PAGE_SIZES.map(|size| (size, size.to_string()));
             input::field(ui, "Messages lus à la fois", "La suite est chargée en faisant défiler la liste.", |ui| {
-                if input::select(ui, "taille de page", &mut page, &sizes, 240.0) {
+                if input::select(ui, "Messages lus à la fois", &mut page, &sizes, 240.0) {
                     cx.prefs.borrow_mut().page_size = page;
                 }
             });
