@@ -26,8 +26,8 @@ use crate::{guard::Policy, nats::pool::Pool, schemas::SchemaDir, settings::Setti
 
 /// Version affichée ; les publications la fixent à partir du tag Git.
 pub const VERSION: &str = match option_env!("BANANATS_VERSION") {
-    Some(version) => version,
-    None => "dev",
+    Some(version) if !version.is_empty() => version,
+    _ => "dev",
 };
 
 #[derive(Clone)]
