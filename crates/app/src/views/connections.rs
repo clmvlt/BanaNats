@@ -70,7 +70,8 @@ pub fn remove_request(cx: &Services, connection: &Connection) {
 }
 
 pub fn confirm_removal(connection: &Connection) -> Pending<Connection> {
-    let text = "Seuls ses réglages sont oubliés par BanaNats. Le serveur NATS et ses données ne changent pas.";
+    let text =
+        "Seuls ses réglages sont oubliés par BanaNats. Le serveur NATS et ses données ne changent pas.";
     let title = format!("Supprimer la connexion « {} » ?", connection.name);
     Pending { target: connection.clone(), confirm: Confirm::new(title, text, "Supprimer") }
 }
@@ -143,7 +144,9 @@ fn welcome(ui: &mut Ui, cx: &Cx, start: &mut bool, importing: &mut Option<Import
         widgets::muted(ui, "Ajoutez un serveur NATS pour parcourir ses streams, ses clés et ses fichiers.");
         ui.add_space(12.0);
         *start |= button(ui, Look::Primary, icon::PLUS, "Nouvelle connexion").clicked();
-        if button(ui, Look::Quiet, icon::DOWNLOAD_SIMPLE, "Importer les contextes de la commande nats").clicked() {
+        if button(ui, Look::Quiet, icon::DOWNLOAD_SIMPLE, "Importer les contextes de la commande nats")
+            .clicked()
+        {
             *importing = Some(Import::default());
         }
     });

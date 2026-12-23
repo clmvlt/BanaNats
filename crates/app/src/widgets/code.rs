@@ -5,7 +5,8 @@ use std::sync::Arc;
 use bananats_codec::highlight::{Kind, Language, spans};
 use eframe::egui::{
     self, Color32, FontId, Galley, Label, ScrollArea, TextBuffer, TextEdit, TextFormat, TextStyle, Ui,
-    text::{ByteIndex, LayoutJob, LayoutSection}, vec2,
+    text::{ByteIndex, LayoutJob, LayoutSection},
+    vec2,
 };
 
 use crate::theme::Palette;

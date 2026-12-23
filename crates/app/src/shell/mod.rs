@@ -68,7 +68,13 @@ impl eframe::App for App {
         self.show(ui);
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self) {
+        self.cx.save_now();
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         self.cx.save_now();
     }
 

@@ -108,7 +108,8 @@ impl ProtoView {
             prefs.proto_types.reject(subject, &known);
         }
         let Some(found) = library.detect(bytes) else {
-            let error = "Aucun type connu ne correspond à ce contenu. Choisissez-en un si vous le connaissez.";
+            let error =
+                "Aucun type connu ne correspond à ce contenu. Choisissez-en un si vous le connaissez.";
             return Read { stamp, message: None, result: Err(error.into()) };
         };
         prefs.proto_types.confirm(subject, &found);

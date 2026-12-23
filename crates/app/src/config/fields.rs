@@ -37,12 +37,14 @@ impl Field {
     }
 }
 
-const STORAGE: Field = field("storage", "Stockage", Kind::Select(&[("file", "Sur disque"), ("memory", "En mémoire")])).once();
+const STORAGE: Field =
+    field("storage", "Stockage", Kind::Select(&[("file", "Sur disque"), ("memory", "En mémoire")])).once();
 const REPLICAS: Field = field("num_replicas", "Copies dans le cluster", Kind::Number { empty: None });
 const DESCRIPTION: Field = field("description", "Description", Kind::Text);
 const METADATA: Section = Section {
     title: "Métadonnées",
-    fields: &[field("metadata", "Informations libres", Kind::Pairs).help("Des paires nom et valeur, sans effet sur NATS.")],
+    fields: &[field("metadata", "Informations libres", Kind::Pairs)
+        .help("Des paires nom et valeur, sans effet sur NATS.")],
 };
 
 pub static STREAM: Spec = Spec {
@@ -102,7 +104,9 @@ pub static STREAM: Spec = Spec {
         Section {
             title: "Protection",
             fields: &[
-                field("deny_delete", "Interdire la suppression de messages", Kind::Switch).once().help("Choix définitif."),
+                field("deny_delete", "Interdire la suppression de messages", Kind::Switch)
+                    .once()
+                    .help("Choix définitif."),
                 field("deny_purge", "Interdire la purge", Kind::Switch).once().help("Choix définitif."),
             ],
         },
@@ -142,7 +146,12 @@ pub static CONSUMER: Spec = Spec {
         Section {
             title: "L'essentiel",
             fields: &[
-                field("durable_name", "Nom", Kind::Name { forbidden: forbidden_in_names, hint: "expedition" }).once(),
+                field(
+                    "durable_name",
+                    "Nom",
+                    Kind::Name { forbidden: forbidden_in_names, hint: "expedition" },
+                )
+                .once(),
                 DESCRIPTION,
                 field("filter_subject", "Seulement ce sujet", Kind::Text)
                     .when(|config| config["filter_subjects"].as_array().is_none_or(Vec::is_empty)),
@@ -202,7 +211,9 @@ pub static CONSUMER: Spec = Spec {
         Section {
             title: "Lecture à la demande",
             fields: &[
-                field("max_waiting", "Demandes simultanées", Kind::Number { empty: None }).once().when(is_pull),
+                field("max_waiting", "Demandes simultanées", Kind::Number { empty: None })
+                    .once()
+                    .when(is_pull),
                 field("max_batch", "Messages par demande", Kind::Number { empty: None }).when(is_pull),
                 field("max_expires", "Durée d'une demande", Kind::Duration).when(is_pull),
                 field("max_bytes", "Taille par demande", Kind::Bytes { empty: None }).when(is_pull),
@@ -212,7 +223,8 @@ pub static CONSUMER: Spec = Spec {
             title: "Envoi automatique",
             fields: &[
                 field("deliver_group", "Groupe de livraison", Kind::Text).once().when(is_push),
-                field("rate_limit_bps", "Débit maximal (bits par seconde)", Kind::Number { empty: None }).when(is_push),
+                field("rate_limit_bps", "Débit maximal (bits par seconde)", Kind::Number { empty: None })
+                    .when(is_push),
                 field("idle_heartbeat", "Signal d'activité", Kind::Duration).when(is_push),
                 field("flow_control", "Contrôle de flux", Kind::Switch).when(is_push),
             ],
@@ -229,9 +241,10 @@ pub static CONSUMER: Spec = Spec {
     ],
 };
 
-const BUCKET_NAME: Field = field("bucket", "Nom", Kind::Name { forbidden: forbidden_in_buckets, hint: "stocks" })
-    .once()
-    .help("Lettres sans accent, chiffres, « - » et « _ ».");
+const BUCKET_NAME: Field =
+    field("bucket", "Nom", Kind::Name { forbidden: forbidden_in_buckets, hint: "stocks" })
+        .once()
+        .help("Lettres sans accent, chiffres, « - » et « _ ».");
 const COMPRESSED: Field = field("compression", "Compresser", Kind::Switch);
 
 pub static BUCKET: Spec = Spec {

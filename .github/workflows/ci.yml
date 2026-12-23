@@ -1,0 +1,75 @@
+name: Vérifications
+
+on:
+  push:
+  pull_request:
+  workflow_call: # rejouées par publication.yml avant toute publication
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verifications-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  NATS_VERSION: v2.12.2
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, nats: windows-amd64.zip }
+          - { os: ubuntu-latest, nats: linux-amd64.tar.gz }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Préparer Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup component add clippy rustfmt
+      - uses: Swatinem/rust-cache@v2
+      # les tests parlent à un vrai serveur NATS
+      - name: Télécharger nats-server
+        env:
+          ARCHIVE: nats-server-${{ env.NATS_VERSION }}-${{ matrix.nats }}
+        run: |
+          mkdir nats && cd nats
+          base="https://github.com/nats-io/nats-server/releases/download/$NATS_VERSION"
+          curl -fsSL --retry 5 -O "$base/$ARCHIVE" -O "$base/SHA256SUMS"
+          grep " $ARCHIVE\$" SHA256SUMS | sha256sum --check
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            unzip -jq "$ARCHIVE" '*/nats-server.exe'
+            cygpath -w "$PWD" >> "$GITHUB_PATH"
+          else
+            tar -xzf "$ARCHIVE" --strip-components=1
+            echo "$PWD" >> "$GITHUB_PATH"
+          fi
+      - name: Vérifier la mise en forme
+        run: cargo fmt --all --check
+      - name: Analyser le code
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Tester
+        run: cargo test --workspace --locked
+
+  interface-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Préparer Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Compiler l'interface web
+        run: cargo check -p bananats --lib --target wasm32-unknown-unknown --locked

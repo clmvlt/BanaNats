@@ -6,7 +6,7 @@ use serde_json::Value;
 use super::{
     View,
     consumers::Consumers,
-    create::{Edition, Editing},
+    create::{Editing, Edition},
     is_gone,
     messages::Messages,
     purge::{Closed, PurgeDialog},
@@ -80,7 +80,8 @@ impl View for StreamView {
                 |ui| {
                     widgets::title(ui, &self.name);
                     let messages = format::count(number(state, "messages"), "message", "messages");
-                    let consumers = format::count(number(state, "consumer_count"), "consommateur", "consommateurs");
+                    let consumers =
+                        format::count(number(state, "consumer_count"), "consommateur", "consommateurs");
                     let size = format::bytes(number(state, "bytes"));
                     widgets::muted(ui, format!("{messages} · {size} · {consumers}"));
                 },
@@ -96,7 +97,8 @@ impl View for StreamView {
                 },
             );
             let config = if self.config.is_dirty() { "Configuration •" } else { "Configuration" };
-            let pages = [(Page::Messages, "Messages"), (Page::Consumers, "Consommateurs"), (Page::Config, config)];
+            let pages =
+                [(Page::Messages, "Messages"), (Page::Consumers, "Consommateurs"), (Page::Config, config)];
             widgets::tabs(ui, &mut self.page, &pages);
             match self.page {
                 Page::Messages => self.messages.ui(ui, cx, info),

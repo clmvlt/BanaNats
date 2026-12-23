@@ -205,7 +205,8 @@ fn edit_field_removable(
     removable: bool,
 ) -> bool {
     let mut remove = false;
-    let hints = [hint, &node.hint].into_iter().filter(|hint| !hint.is_empty()).collect::<Vec<_>>().join(" · ");
+    let hints =
+        [hint, &node.hint].into_iter().filter(|hint| !hint.is_empty()).collect::<Vec<_>>().join(" · ");
     let title = |ui: &mut Ui, remove: &mut bool| {
         ui.horizontal(|ui| {
             ui.label(RichText::new(name).size(12.5));
@@ -266,7 +267,8 @@ fn edit_rows(ui: &mut Ui, schema: &Schema, rows: &mut [Row]) {
                 if let Some(removed) = removed {
                     pairs.remove(removed);
                 }
-                let text = if hint.is_empty() { "Ajouter une entrée".into() } else { format!("Ajouter : {hint}") };
+                let text =
+                    if hint.is_empty() { "Ajouter une entrée".into() } else { format!("Ajouter : {hint}") };
                 if button(ui, Look::Quiet, icon::PLUS, &text).clicked() {
                     pairs.push((Node::from_template(schema, key), Node::from_template(schema, value)));
                 }
@@ -279,7 +281,8 @@ fn edit_rows(ui: &mut Ui, schema: &Schema, rows: &mut [Row]) {
             for row in rows.iter_mut() {
                 if let Row::Fixed { label, hint, template, node: node @ None, .. } = row {
                     let response = button(ui, Look::Quiet, icon::PLUS, label);
-                    let response = if hint.is_empty() { response } else { response.on_hover_text(hint.as_str()) };
+                    let response =
+                        if hint.is_empty() { response } else { response.on_hover_text(hint.as_str()) };
                     if response.clicked() {
                         *node = Some(Node::from_template(schema, template));
                     }
@@ -299,7 +302,8 @@ fn edit_control(ui: &mut Ui, schema: &Schema, node: &mut Node) {
             input::switch(ui, on, "activé");
         }
         Control::Select { options, chosen } => {
-            let choices: Vec<_> = options.iter().enumerate().map(|(i, (name, _))| (Some(i), name.as_str())).collect();
+            let choices: Vec<_> =
+                options.iter().enumerate().map(|(i, (name, _))| (Some(i), name.as_str())).collect();
             input::select(ui, "Option", chosen, &choices, f32::INFINITY);
         }
         Control::Text(text) => {
@@ -318,7 +322,10 @@ fn edit_control(ui: &mut Ui, schema: &Schema, node: &mut Node) {
             input::add(ui, input::mono(input::text(text, "hexadécimal, par exemple 01ff")));
         }
         Control::Notation(text) => {
-            input::add(ui, input::mono(input::area(text, "valeur en notation CBOR, par exemple [1, \"deux\"]", 2)));
+            input::add(
+                ui,
+                input::mono(input::area(text, "valeur en notation CBOR, par exemple [1, \"deux\"]", 2)),
+            );
         }
         Control::Map(rows) => edit_rows(ui, schema, rows),
         Control::List { items, template, min, max } => {

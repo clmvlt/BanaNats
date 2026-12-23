@@ -4,7 +4,7 @@ use chrono::{Local, SecondsFormat, TimeDelta, Utc};
 use eframe::egui::{Align, Label, Layout, Ui};
 use serde_json::{Value, json};
 
-use super::create::{Creating, Creation, Edition, Editing, Step};
+use super::create::{Creating, Creation, Editing, Edition, Step};
 use crate::{
     backend::Request,
     config::{self, DATE_FORMAT, read_date},
@@ -88,7 +88,8 @@ impl Consumers {
             (None, None) => return widgets::loading(ui),
         };
         let opened = self.table.opened.clone();
-        let current = opened.as_ref().and_then(|name| consumers.iter().find(|info| text(info, "name") == name));
+        let current =
+            opened.as_ref().and_then(|name| consumers.iter().find(|info| text(info, "name") == name));
         let Self { table: state, search, creating, edition, removing, pausing, .. } = self;
         let before = state.opened.clone();
         let mut start = false;
@@ -109,11 +110,15 @@ impl Consumers {
                 let words = search.trim();
                 let accepted = |row: usize| {
                     let info = &consumers[row];
-                    words.is_empty() || format::matches(words, &format!("{} {}", text(info, "name"), filters(info)))
+                    words.is_empty()
+                        || format::matches(words, &format!("{} {}", text(info, "name"), filters(info)))
                 };
                 if !(0..consumers.len()).any(accepted) {
                     let (title, hint) = if words.is_empty() {
-                        ("Aucun consommateur", "Un consommateur retient où en est une application dans le stream.")
+                        (
+                            "Aucun consommateur",
+                            "Un consommateur retient où en est une application dans le stream.",
+                        )
                     } else {
                         ("Aucun résultat", "Essayez un autre nom.")
                     };
@@ -146,7 +151,10 @@ impl Consumers {
                     match column {
                         "name" => table::text(ui, name),
                         "state" => state_badge(ui, info),
-                        "mode" => faded(ui, if text(&info["config"], "deliver_subject").is_empty() { "pull" } else { "push" }),
+                        "mode" => faded(
+                            ui,
+                            if text(&info["config"], "deliver_subject").is_empty() { "pull" } else { "push" },
+                        ),
                         "filter" => faded(ui, filters(info)),
                         "pending" => table::text(ui, format::integer(number(info, "num_pending"))),
                         "ack" => faded(ui, format::integer(number(info, "num_ack_pending"))),
@@ -159,7 +167,9 @@ impl Consumers {
                                 if icon_button(ui, icon::PLAY, &format!("Reprendre {name}")).clicked() {
                                     resume = Some(name.to_owned());
                                 }
-                            } else if icon_button(ui, icon::PAUSE, &format!("Mettre {name} en pause")).clicked() {
+                            } else if icon_button(ui, icon::PAUSE, &format!("Mettre {name} en pause"))
+                                .clicked()
+                            {
                                 *pausing = Some(Pause::new(name));
                             }
                         }
@@ -256,7 +266,10 @@ impl Consumers {
             Some(until) => {
                 let shown = until.format(DATE_FORMAT);
                 let until = until.with_timezone(&Utc).to_rfc3339_opts(SecondsFormat::Secs, true);
-                (format!("« {name} » en pause jusqu'au {shown}"), json!({ "action": "pause", "pause_until": until }))
+                (
+                    format!("« {name} » en pause jusqu'au {shown}"),
+                    json!({ "action": "pause", "pause_until": until }),
+                )
             }
             None => (format!("« {name} » a repris"), json!({ "action": "resume" })),
         };
@@ -274,7 +287,10 @@ impl Consumers {
         let (mut confirmed, mut cancelled) = (None, false);
         let title = format!("Mettre « {} » en pause", pause.consumer);
         let closed = dialog::window(ui.ctx(), "pause", &title, 420.0, |ui| {
-            ui.add(Label::new("Plus aucun message ne sera livré jusqu'à la date indiquée. Rien n'est perdu.").wrap());
+            ui.add(
+                Label::new("Plus aucun message ne sera livré jusqu'à la date indiquée. Rien n'est perdu.")
+                    .wrap(),
+            );
             ui.add_space(6.0);
             input::field(ui, "Reprise automatique le", "Par exemple 31/01/2026 08:30.", |ui| {
                 input::add(ui, input::text(&mut pause.until, "31/01/2026 08:30"))
@@ -290,7 +306,8 @@ impl Consumers {
             }
             ui.add_space(8.0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if button_if(ui, problem.is_empty(), Look::Primary, icon::PAUSE, "Mettre en pause").clicked() {
+                if button_if(ui, problem.is_empty(), Look::Primary, icon::PAUSE, "Mettre en pause").clicked()
+                {
                     confirmed = until;
                 }
                 cancelled = button(ui, Look::Quiet, "", "Annuler").clicked();

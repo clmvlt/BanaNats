@@ -39,7 +39,9 @@ impl Creation {
     }
 
     pub fn ui(&mut self, ui: &mut Ui, cx: &Cx, what: Creating<'_>) -> Step {
-        if let Some((name, reply)) = self.task.as_ref().and_then(|(name, task)| Some((name.clone(), task.take()?))) {
+        if let Some((name, reply)) =
+            self.task.as_ref().and_then(|(name, task)| Some((name.clone(), task.take()?)))
+        {
             self.task = None;
             if reply.is_ok() {
                 return Step::Created(name);

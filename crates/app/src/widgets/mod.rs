@@ -7,8 +7,8 @@ pub mod split;
 pub mod table;
 
 use eframe::egui::{
-    self, Align, Button, Color32, CursorIcon, Frame, Label, Layout, Margin, Response, RichText, Sense, Stroke,
-    Ui, Role, WidgetInfo, vec2,
+    self, Align, Button, Color32, CursorIcon, Frame, Label, Layout, Margin, Response, RichText, Role, Sense,
+    Stroke, Ui, WidgetInfo, vec2,
 };
 pub use egui_phosphor::regular as icon;
 
@@ -76,7 +76,13 @@ pub fn icon_button(ui: &mut Ui, icon: &str, name: &str) -> Response {
 }
 
 /// Un bouton réduit à son pictogramme ; `name` s'affiche au survol.
-pub fn icon_button_if(ui: &mut Ui, enabled: bool, icon: &str, name: &str, color: Option<Color32>) -> Response {
+pub fn icon_button_if(
+    ui: &mut Ui,
+    enabled: bool,
+    icon: &str,
+    name: &str,
+    color: Option<Color32>,
+) -> Response {
     let palette = Palette::of(ui);
     let (rect, response) = ui.allocate_exact_size(vec2(CONTROL - 2.0, CONTROL - 2.0), Sense::click());
     let color = color.unwrap_or(palette.muted);
@@ -93,7 +99,11 @@ pub fn icon_button_if(ui: &mut Ui, enabled: bool, icon: &str, name: &str, color:
     response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, name));
     let response = response.on_hover_text(name);
     // un bouton inactif garde son explication mais ne répond plus au clic
-    if enabled { response.on_hover_cursor(CursorIcon::PointingHand) } else { response.interact(Sense::hover()) }
+    if enabled {
+        response.on_hover_cursor(CursorIcon::PointingHand)
+    } else {
+        response.interact(Sense::hover())
+    }
 }
 
 pub fn title(ui: &mut Ui, text: impl Into<String>) -> Response {
@@ -131,15 +141,19 @@ pub fn badge(ui: &mut Ui, text: &str, color: Color32) -> Response {
 
 /// La barre du haut d'une vue : un titre à gauche, des actions à droite.
 pub fn header(ui: &mut Ui, left: impl FnOnce(&mut Ui), right: impl FnOnce(&mut Ui)) {
-    ui.allocate_ui_with_layout(vec2(ui.available_width(), 34.0), Layout::right_to_left(Align::Center), |ui| {
-        ui.set_min_height(34.0);
-        ui.spacing_mut().item_spacing.x = 6.0;
-        right(ui);
-        ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-            ui.set_clip_rect(ui.max_rect().intersect(ui.clip_rect()));
-            left(ui);
-        });
-    });
+    ui.allocate_ui_with_layout(
+        vec2(ui.available_width(), 34.0),
+        Layout::right_to_left(Align::Center),
+        |ui| {
+            ui.set_min_height(34.0);
+            ui.spacing_mut().item_spacing.x = 6.0;
+            right(ui);
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                ui.set_clip_rect(ui.max_rect().intersect(ui.clip_rect()));
+                left(ui);
+            });
+        },
+    );
 }
 
 /// Des onglets internes à une vue. Rend le choix fait par un clic.
@@ -152,7 +166,8 @@ pub fn tabs<T: Copy + PartialEq>(ui: &mut Ui, current: &mut T, choices: &[(T, &s
             let color = if active { palette.text } else { palette.muted };
             let family = if active { strong() } else { egui::FontFamily::Proportional };
             let text = RichText::new(*name).family(family).color(color);
-            let response = ui.add(Label::new(text).sense(Sense::click())).on_hover_cursor(CursorIcon::PointingHand);
+            let response =
+                ui.add(Label::new(text).sense(Sense::click())).on_hover_cursor(CursorIcon::PointingHand);
             response.widget_info(|| WidgetInfo::selected(Role::Button, true, active, *name));
             if active || response.hovered() {
                 let line = if active { palette.accent } else { palette.line };

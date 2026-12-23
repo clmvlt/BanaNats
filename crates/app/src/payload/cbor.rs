@@ -161,7 +161,8 @@ impl CborView {
             }
         });
         if document.sequence {
-            let text = "Plusieurs valeurs CBOR se suivent dans ce message ; elles sont présentées comme une liste.";
+            let text =
+                "Plusieurs valeurs CBOR se suivent dans ce message ; elles sont présentées comme une liste.";
             widgets::notice(ui, palette.warning, icon::INFO, text);
         }
         if let Some(mismatch) = &document.mismatch {
@@ -170,9 +171,11 @@ impl CborView {
         }
         match self.mode {
             Mode::Fields => {
-                ScrollArea::vertical().id_salt("champs").auto_shrink(false).show(ui, |ui| match &document.form {
-                    Some(form) => fields::show_node(ui, form),
-                    None => fields::show_value(ui, &document.value),
+                ScrollArea::vertical().id_salt("champs").auto_shrink(false).show(ui, |ui| {
+                    match &document.form {
+                        Some(form) => fields::show_node(ui, form),
+                        None => fields::show_value(ui, &document.value),
+                    }
                 });
             }
             Mode::Json => code::viewer(ui, "cbor en json", &document.json, Language::Json),
@@ -192,7 +195,8 @@ impl CborView {
         bytes: &[u8],
     ) -> Result<Document, String> {
         let (value, sequence) = decode(bytes)?;
-        let rule = schemas.and_then(|schemas| find_rule(cx, schemas, self.manual.as_ref(), subject, Some(&value)));
+        let rule =
+            schemas.and_then(|schemas| find_rule(cx, schemas, self.manual.as_ref(), subject, Some(&value)));
         let schema = rule.as_deref().and_then(|rule| schemas?.rule(rule));
         let mismatch = schema.and_then(|(schema, rule)| schema.check(rule, &value).err());
         let form = schema.and_then(|(schema, rule)| Node::new(schema, rule, Some(&value)));

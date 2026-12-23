@@ -2,8 +2,7 @@ use std::time::Duration;
 
 use axum::{Router, body::Body, http};
 use bananats_server::{
-    AppState,
-    live,
+    AppState, live,
     nats::{jetstream::JetStream, objects::ObjectStore},
 };
 use serde_json::{Value, json};
@@ -123,7 +122,13 @@ impl Backend {
     }
 
     /// Envoie un fichier dans un object store sans le charger en mémoire.
-    pub async fn upload(self, connection: String, bucket: String, name: String, file: PickedFile) -> Reply<()> {
+    pub async fn upload(
+        self,
+        connection: String,
+        bucket: String,
+        name: String,
+        file: PickedFile,
+    ) -> Reply<()> {
         self.store(&connection, &bucket, async |store| {
             let written = match file.source {
                 Source::Path(path) => {
@@ -140,7 +145,13 @@ impl Backend {
     }
 
     /// Écrit un fichier du store à l'endroit choisi.
-    pub async fn download(self, connection: String, bucket: String, name: String, target: Target) -> Reply<()> {
+    pub async fn download(
+        self,
+        connection: String,
+        bucket: String,
+        name: String,
+        target: Target,
+    ) -> Reply<()> {
         self.store(&connection, &bucket, async |store| {
             save(&store, &name, &target).await.map_err(|error| Failure::local(error.to_string()))
         })
@@ -186,7 +197,6 @@ pub async fn pick_files() -> Vec<PickedFile> {
     };
     files.into_iter().map(picked).collect()
 }
-
 
 /// Les fichiers déposés sur la fenêtre. Les dossiers sont ignorés.
 pub async fn read_dropped(files: Vec<eframe::egui::DroppedFileHandle>) -> Vec<PickedFile> {

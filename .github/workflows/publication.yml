@@ -1,0 +1,67 @@
+name: Publication
+
+# Publier une version : git tag v1.2.3 && git push origin v1.2.3
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  verifications:
+    uses: ./.github/workflows/ci.yml
+
+  windows:
+    needs: verifications
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # crée la page de la version
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Lire le numéro de version
+        run: |
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Le tag doit ressembler à v1.2.3 ou v1.2.3-beta.1"
+            exit 1
+          fi
+          # Windows n'accepte qu'un numéro sans suffixe dans la fiche d'un fichier
+          echo "NUMERO=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+
+      - name: Préparer Rust et NSIS
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          choco install nsis --yes --no-progress
+          echo 'C:\Program Files (x86)\NSIS' >> "$GITHUB_PATH"
+
+      - name: Construire l'application
+        env:
+          BANANATS_VERSION: ${{ github.ref_name }}
+        run: cargo build --release --locked -p bananats
+
+      - name: Préparer les fichiers
+        env:
+          MSYS2_ARG_CONV_EXCL: '*'
+        run: |
+          mkdir livraison
+          cp target/release/bananats.exe "livraison/bananats-$TAG-windows-portable.exe"
+          makensis -V2 "-DVERSION=$NUMERO" '-DSOURCE=..\target\release\bananats.exe' \
+            "-DOUTPUT=..\\livraison\\bananats-$TAG-windows-installer.exe" packaging/bananats.nsi
+          cd livraison && sha256sum --text *.exe > SHA256SUMS && cat SHA256SUMS
+
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          options=(--generate-notes --verify-tag --title "BanaNats $TAG")
+          if [[ "$TAG" == *-* ]]; then options+=(--prerelease); fi
+          gh release create "$TAG" livraison/* "${options[@]}"

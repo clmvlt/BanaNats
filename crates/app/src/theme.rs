@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use eframe::egui::{
-    self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Margin, Shadow, Stroke, Style,
-    TextStyle, Theme, Ui, Visuals, vec2,
+    self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Margin, Shadow, Stroke,
+    Style, TextStyle, Theme, Ui, Visuals, vec2,
 };
 use serde::{Deserialize, Serialize};
 
@@ -186,8 +186,10 @@ fn dress(style: &mut Style, dark: bool) {
     visuals.warn_fg_color = palette.warning;
     visuals.error_fg_color = palette.danger;
     visuals.weak_text_color = Some(palette.muted);
-    visuals.selection.bg_fill = if dark { Color32::from_rgb(0x6b, 0x52, 0x12) } else { Color32::from_rgb(0xff, 0xe0, 0x7a) };
-    visuals.selection.stroke = Stroke::new(1.5, if dark { palette.accent } else { Color32::from_rgb(0xd9, 0xa4, 0x00) });
+    visuals.selection.bg_fill =
+        if dark { Color32::from_rgb(0x6b, 0x52, 0x12) } else { Color32::from_rgb(0xff, 0xe0, 0x7a) };
+    visuals.selection.stroke =
+        Stroke::new(1.5, if dark { palette.accent } else { Color32::from_rgb(0xd9, 0xa4, 0x00) });
     visuals.indent_has_left_vline = false;
     let widget = |fill: Color32, line: Color32, text: Color32| egui::style::WidgetVisuals {
         bg_fill: fill,
@@ -197,7 +199,8 @@ fn dress(style: &mut Style, dark: bool) {
         fg_stroke: Stroke::new(1.0, text),
         expansion: 0.0,
     };
-    let strong_line = if dark { Color32::from_rgb(0x5d, 0x49, 0x2f) } else { Color32::from_rgb(0xcf, 0xc0, 0x9c) };
+    let strong_line =
+        if dark { Color32::from_rgb(0x5d, 0x49, 0x2f) } else { Color32::from_rgb(0xcf, 0xc0, 0x9c) };
     visuals.widgets.noninteractive = widget(palette.base, palette.line, palette.text);
     visuals.widgets.inactive = widget(palette.raised, palette.line, palette.text);
     visuals.widgets.hovered = widget(palette.hover, strong_line, palette.text);

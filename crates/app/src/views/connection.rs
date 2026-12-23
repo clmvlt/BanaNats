@@ -80,14 +80,17 @@ impl View for ConnectionView {
             {
                 widgets::notice(ui, Palette::of(ui).danger, icon::PLUGS, error);
             }
-            let pages = [(Page::Settings, "Paramètres"), (Page::Server, "Serveur"), (Page::Clients, "Clients")];
+            let pages =
+                [(Page::Settings, "Paramètres"), (Page::Server, "Serveur"), (Page::Clients, "Clients")];
             widgets::tabs(ui, &mut self.page, &pages);
             match self.page {
                 Page::Settings => self.settings(ui, cx, connection),
                 Page::Server => with_report(ui, cx, connection, server),
                 Page::Clients => {
                     let (clients, search) = (&mut self.clients, &mut self.search);
-                    with_report(ui, cx, connection, |ui, report| client_list(ui, cx, clients, search, report));
+                    with_report(ui, cx, connection, |ui, report| {
+                        client_list(ui, cx, clients, search, report)
+                    });
                 }
             }
         });
@@ -208,15 +211,22 @@ impl ConnectionForm {
         } else {
             ""
         };
-        button_if(ui, missing.is_empty(), Look::Primary, icon::CHECK, action).on_disabled_hover_text(missing).clicked()
+        button_if(ui, missing.is_empty(), Look::Primary, icon::CHECK, action)
+            .on_disabled_hover_text(missing)
+            .clicked()
     }
 
     fn fields(&mut self, ui: &mut Ui) {
         let draft = &mut self.draft;
-        input::field(ui, "Nom", "", |ui| input::add(ui, input::text(&mut draft.name, "Verger de production")));
-        input::field(ui, "Serveurs", "Un par ligne. Le port 4222 est utilisé si aucun n'est indiqué.", |ui| {
-            input::add(ui, input::mono(input::area(&mut self.hosts, "nats://localhost:4222", 2)))
+        input::field(ui, "Nom", "", |ui| {
+            input::add(ui, input::text(&mut draft.name, "Verger de production"))
         });
+        input::field(
+            ui,
+            "Serveurs",
+            "Un par ligne. Le port 4222 est utilisé si aucun n'est indiqué.",
+            |ui| input::add(ui, input::mono(input::area(&mut self.hosts, "nats://localhost:4222", 2))),
+        );
         input::field(ui, "Authentification", "", |ui| {
             input::select(ui, "Authentification", &mut self.mode, &AuthMode::ALL, f32::INFINITY)
         });
@@ -264,7 +274,9 @@ impl ConnectionForm {
         }
         ui.separator();
         let help = "À renseigner seulement si vos droits l'exigent. Par défaut _INBOX.";
-        input::field(ui, "Préfixe des réponses", help, |ui| input::add(ui, input::text(&mut draft.inbox_prefix, "_INBOX")));
+        input::field(ui, "Préfixe des réponses", help, |ui| {
+            input::add(ui, input::text(&mut draft.inbox_prefix, "_INBOX"))
+        });
     }
 }
 
@@ -349,7 +361,9 @@ fn tile(ui: &mut Ui, name: &str, value: &str, detail: &str) {
 fn server(ui: &mut Ui, report: &Value) {
     let varz = &report["varz"];
     let rate = |key: &str| varz[key].as_f64();
-    let flow = |key: &str, unit: fn(f64) -> String| rate(key).map_or_else(|| "—".into(), |rate| format!("{}/s", unit(rate)));
+    let flow = |key: &str, unit: fn(f64) -> String| {
+        rate(key).map_or_else(|| "—".into(), |rate| format!("{}/s", unit(rate)))
+    };
     let size = |rate: f64| format::bytes(rate.max(0.0) as u64);
     ScrollArea::vertical().id_salt("serveur").auto_shrink(false).show(ui, |ui| {
         ui.add_space(4.0);
@@ -372,7 +386,11 @@ fn server(ui: &mut Ui, report: &Value) {
             ("Processeur", cpu, cores(varz)),
             ("Mémoire", format::bytes(number(varz, "mem")), "utilisée par le serveur".into()),
             ("Clients", count("connections"), format!("{} depuis le démarrage", count("total_connections"))),
-            ("Abonnements", count("subscriptions"), format!("{} clients trop lents", count("slow_consumers"))),
+            (
+                "Abonnements",
+                count("subscriptions"),
+                format!("{} clients trop lents", count("slow_consumers")),
+            ),
         ];
         tiles(ui, &general);
         let jetstream = &varz["jetstream"];
@@ -443,7 +461,11 @@ fn client_list(ui: &mut Ui, cx: &Cx, state: &mut TableState<u64>, search: &mut S
         }),
         filter: Some(&|row| {
             let client = &clients[row];
-            search.is_empty() || format::matches(search, &format!("{} {} {}", name(client), address(client), library(client)))
+            search.is_empty()
+                || format::matches(
+                    search,
+                    &format!("{} {} {}", name(client), address(client), library(client)),
+                )
         }),
         // les compteurs changent à chaque relevé
         stamp: (egui::util::hash(text(&report["varz"], "now")), search.to_owned()),
@@ -472,7 +494,8 @@ mod tests {
     #[test]
     fn other_credentials_are_kept_when_the_method_changes() {
         let token = Auth { active: true, mode: AuthMode::Token, token: "t".into(), ..Auth::default() };
-        let mut form = ConnectionForm::new(Connection { name: "a".into(), auth: vec![token], ..Connection::default() });
+        let mut form =
+            ConnectionForm::new(Connection { name: "a".into(), auth: vec![token], ..Connection::default() });
         assert!(!form.is_dirty());
         form.mode = AuthMode::UserPassword;
         assert!(form.is_dirty());

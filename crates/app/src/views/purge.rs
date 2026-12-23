@@ -72,10 +72,13 @@ impl PurgeDialog {
         let closed = dialog::window(ui.ctx(), "purge", &title, 440.0, |ui| {
             ui.radio_value(&mut self.last_only, false, "Tous les messages");
             let can_choose = self.partial_refusal.is_empty();
-            ui.add_enabled(can_choose, eframe::egui::RadioButton::new(self.last_only, "Seulement les derniers"))
-                .on_disabled_hover_text(self.partial_refusal)
-                .clicked()
-                .then(|| self.last_only = true);
+            ui.add_enabled(
+                can_choose,
+                eframe::egui::RadioButton::new(self.last_only, "Seulement les derniers"),
+            )
+            .on_disabled_hover_text(self.partial_refusal)
+            .clicked()
+            .then(|| self.last_only = true);
             if self.last_only {
                 input::field(ui, "Nombre de messages à effacer, en partant du plus récent", "", |ui| {
                     if input::add(ui, input::text(&mut self.count, "100")).changed() {

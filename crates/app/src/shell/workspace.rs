@@ -7,8 +7,8 @@ use eframe::egui::{
     Visuals, WidgetInfo, WidgetText, vec2,
 };
 use egui_tiles::{
-    Behavior, Container, EditAction, Linear, LinearDir, SimplificationOptions, TabState, Tile, TileId, Tiles, Tree,
-    UiResponse,
+    Behavior, Container, EditAction, Linear, LinearDir, SimplificationOptions, TabState, Tile, TileId, Tiles,
+    Tree, UiResponse,
 };
 
 use super::{icon_of, title_of};
@@ -31,8 +31,8 @@ pub struct Workspace {
 impl Workspace {
     pub fn new(cx: &Cx) -> Self {
         let layout = std::mem::take(&mut cx.prefs.borrow_mut().layout);
-        let mut tree: Tree<Tab> =
-            serde_json::from_value(layout.clone()).unwrap_or_else(|_| Tree::empty(Id::unique("espace de travail")));
+        let mut tree: Tree<Tab> = serde_json::from_value(layout.clone())
+            .unwrap_or_else(|_| Tree::empty(Id::unique("espace de travail")));
         let mut seen = HashSet::new();
         // une disposition abîmée ne doit pas afficher deux fois le même onglet
         let doubles: Vec<TileId> = tree
@@ -175,8 +175,11 @@ impl Workspace {
         };
         // l'onglet qui prend la place est le dernier que l'on a regardé dans cette zone
         let tiles = &self.tree.tiles;
-        let next = self.recent.iter().rev().find_map(|tab| tiles.find_pane(tab).filter(|id| left.contains(id)));
-        if let (Some(next), Some(Tile::Container(Container::Tabs(tabs)))) = (next, self.tree.tiles.get_mut(zone)) {
+        let next =
+            self.recent.iter().rev().find_map(|tab| tiles.find_pane(tab).filter(|id| left.contains(id)));
+        if let (Some(next), Some(Tile::Container(Container::Tabs(tabs)))) =
+            (next, self.tree.tiles.get_mut(zone))
+        {
             tabs.set_active(next);
         }
         if left.is_empty() && self.tree.root == Some(zone) {
@@ -232,8 +235,11 @@ impl Desk<'_> {
 impl Behavior<Tab> for Desk<'_> {
     fn pane_ui(&mut self, ui: &mut Ui, _tile: TileId, tab: &mut Tab) -> UiResponse {
         let rect = ui.max_rect();
-        let pressed = ui.input(|input| input.pointer.any_pressed().then(|| input.pointer.interact_pos()).flatten());
-        if self.recent.is_empty() || pressed.is_some_and(|place| rect.contains(place) && ui.rect_contains_pointer(rect)) {
+        let pressed =
+            ui.input(|input| input.pointer.any_pressed().then(|| input.pointer.interact_pos()).flatten());
+        if self.recent.is_empty()
+            || pressed.is_some_and(|place| rect.contains(place) && ui.rect_contains_pointer(rect))
+        {
             self.touch(tab);
         }
         let view = self.views.entry(tab.clone()).or_insert_with(|| views::create(tab));
@@ -245,7 +251,14 @@ impl Behavior<Tab> for Desk<'_> {
         self.title(tab).into()
     }
 
-    fn tab_ui(&mut self, tiles: &mut Tiles<Tab>, ui: &mut Ui, id: Id, tile: TileId, state: &TabState) -> Response {
+    fn tab_ui(
+        &mut self,
+        tiles: &mut Tiles<Tab>,
+        ui: &mut Ui,
+        id: Id,
+        tile: TileId,
+        state: &TabState,
+    ) -> Response {
         let palette = Palette::of(ui);
         let Some(tab) = tiles.get_pane(&tile).cloned() else {
             return ui.allocate_response(vec2(0.0, 0.0), Sense::hover());
@@ -290,7 +303,13 @@ impl Behavior<Tab> for Desk<'_> {
         let middle = rect.center().y;
         let mark = if state.active { palette.accent_text } else { palette.muted };
         let font = FontId::proportional(15.0);
-        ui.painter().text(egui::pos2(rect.left() + 18.0, middle), Align2::CENTER_CENTER, icon_of(tab.kind), font, mark);
+        ui.painter().text(
+            egui::pos2(rect.left() + 18.0, middle),
+            Align2::CENTER_CENTER,
+            icon_of(tab.kind),
+            font,
+            mark,
+        );
         let mut x = rect.left() + 32.0;
         for galley in [name, owner] {
             let size = galley.size();
@@ -298,13 +317,20 @@ impl Behavior<Tab> for Desk<'_> {
             x += size.x + gap;
         }
         let cross = egui::Rect::from_center_size(egui::pos2(rect.right() - 14.0, middle), vec2(18.0, 18.0));
-        let close = ui.interact(cross, id.with("fermer"), Sense::click()).on_hover_cursor(CursorIcon::Default);
+        let close =
+            ui.interact(cross, id.with("fermer"), Sense::click()).on_hover_cursor(CursorIcon::Default);
         close.widget_info(|| WidgetInfo::labeled(Role::Button, true, format!("Fermer {title}")));
         if state.active || response.hovered() || close.hovered() {
             if close.hovered() {
                 ui.painter().rect_filled(cross, 5.0, palette.line);
             }
-            ui.painter().text(cross.center(), Align2::CENTER_CENTER, icon::X, FontId::proportional(12.0), color);
+            ui.painter().text(
+                cross.center(),
+                Align2::CENTER_CENTER,
+                icon::X,
+                FontId::proportional(12.0),
+                color,
+            );
         }
         if close.clicked() || response.clicked_by(PointerButton::Middle) {
             self.closing.push(tab);

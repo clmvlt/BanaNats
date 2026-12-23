@@ -1,0 +1,8 @@
+# interface web : `trunk build` la compile dans dist/
+[build]
+target = "crates/app/index.html"
+dist = "dist"
+cargo_profile = "wasm"
+
+[tools]
+wasm_bindgen = "0.2.130"

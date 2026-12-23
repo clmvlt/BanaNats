@@ -44,8 +44,13 @@ pub fn rate(n: f64) -> String {
 }
 
 pub fn duration(nanos: i64) -> String {
-    let units: [(i64, &str); 5] =
-        [(86_400_000_000_000, "j"), (3_600_000_000_000, "h"), (60_000_000_000, "min"), (1_000_000_000, "s"), (1_000_000, "ms")];
+    let units: [(i64, &str); 5] = [
+        (86_400_000_000_000, "j"),
+        (3_600_000_000_000, "h"),
+        (60_000_000_000, "min"),
+        (1_000_000_000, "s"),
+        (1_000_000, "ms"),
+    ];
     if nanos == 0 {
         return format!("0{SPACE}s");
     }
@@ -67,7 +72,8 @@ fn parse(date: &str) -> Option<DateTime<Utc>> {
 }
 
 pub fn date(text: &str) -> String {
-    parse(text).map_or_else(|| "—".into(), |date| date.with_timezone(&Local).format("%d/%m/%Y %H:%M:%S").to_string())
+    parse(text)
+        .map_or_else(|| "—".into(), |date| date.with_timezone(&Local).format("%d/%m/%Y %H:%M:%S").to_string())
 }
 
 pub fn precise_date(text: &str) -> String {

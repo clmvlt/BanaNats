@@ -48,10 +48,14 @@ impl View for Journal {
                     widgets::header(
                         ui,
                         |ui| drop(widgets::title(ui, "Journal")),
-                        |ui| clear = !journal.is_empty() && button(ui, Look::Quiet, icon::BROOM, "Vider").clicked(),
+                        |ui| {
+                            clear =
+                                !journal.is_empty() && button(ui, Look::Quiet, icon::BROOM, "Vider").clicked()
+                        },
                     );
                     if journal.is_empty() {
-                        let hint = "Les envois, créations et suppressions apparaîtront ici jusqu'à la fermeture.";
+                        let hint =
+                            "Les envois, créations et suppressions apparaîtront ici jusqu'à la fermeture.";
                         return widgets::empty(ui, icon::NOTEBOOK, "Rien pour l'instant", hint);
                     }
                     let last = journal.len() - 1;

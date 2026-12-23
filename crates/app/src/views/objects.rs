@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::{
     View,
-    create::{Creating, Creation, Edition, Editing, Step},
+    create::{Creating, Creation, Editing, Edition, Step},
     is_gone,
     kv::lifetime,
 };
@@ -61,7 +61,13 @@ fn remove_store(cx: &Services, connection: &str, name: String) {
 
 impl Stores {
     pub fn new(connection: String) -> Self {
-        Self { connection, search: String::new(), table: TableState::default(), creating: None, removing: None }
+        Self {
+            connection,
+            search: String::new(),
+            table: TableState::default(),
+            creating: None,
+            removing: None,
+        }
     }
 }
 
@@ -152,8 +158,13 @@ impl View for Stores {
             },
             |ui| {
                 let Some(creation) = creating else { return };
-                let what =
-                    Creating { connection, title: "Nouveau store", path: root.clone(), name_key: "bucket", what: "Store" };
+                let what = Creating {
+                    connection,
+                    title: "Nouveau store",
+                    path: root.clone(),
+                    name_key: "bucket",
+                    what: "Store",
+                };
                 match creation.ui(ui, cx, what) {
                     Step::Editing => {}
                     Step::Closed => *creating = None,
@@ -306,13 +317,23 @@ impl StoreView {
         let area = ui.max_rect();
         let hovering = ui.input(|input| !input.raw.hovered_files.is_empty());
         // pendant un dépôt, le pointeur n'est pas toujours connu : sans lui, on accepte
-        let here = |ui: &Ui| ui.input(|input| input.pointer.latest_pos()).is_none_or(|place| area.contains(place));
+        let here =
+            |ui: &Ui| ui.input(|input| input.pointer.latest_pos()).is_none_or(|place| area.contains(place));
         if hovering && here(ui) {
             let palette = Palette::of(ui);
-            let painter = ui.ctx().layer_painter(eframe::egui::LayerId::new(eframe::egui::Order::Foreground, ui.scope_id().with("dépôt")));
+            let painter = ui.ctx().layer_painter(eframe::egui::LayerId::new(
+                eframe::egui::Order::Foreground,
+                ui.scope_id().with("dépôt"),
+            ));
             painter.rect_filled(area, 8.0, palette.accent.gamma_multiply(0.28));
             let text = format!("Déposez pour envoyer dans « {} »", self.name);
-            painter.text(area.center(), Align2::CENTER_CENTER, text, FontId::proportional(18.0), palette.text);
+            painter.text(
+                area.center(),
+                Align2::CENTER_CENTER,
+                text,
+                FontId::proportional(18.0),
+                palette.text,
+            );
         }
         let dropped = ui.input(|input| input.raw.dropped_files.clone());
         if dropped.is_empty() || !here(ui) {
@@ -323,7 +344,6 @@ impl StoreView {
         }
     }
 }
-
 
 impl View for StoreView {
     fn ui(&mut self, ui: &mut Ui, cx: &Cx) {
@@ -468,7 +488,8 @@ impl StoreView {
                         if !sealed && icon_button(ui, icon::TRASH, &format!("Supprimer {name}")).clicked() {
                             *removing = Some(confirm_removal(name));
                         }
-                        if icon_button(ui, icon::DOWNLOAD_SIMPLE, &format!("Télécharger {name}")).clicked() {
+                        if icon_button(ui, icon::DOWNLOAD_SIMPLE, &format!("Télécharger {name}")).clicked()
+                        {
                             download = Some(name.to_owned());
                         }
                     }
@@ -560,7 +581,11 @@ impl StoreView {
 }
 
 fn confirm_removal(name: &str) -> Pending<String> {
-    let confirm = Confirm::new(format!("Supprimer « {name} » ?"), "Le contenu du fichier sera définitivement perdu.", "Supprimer");
+    let confirm = Confirm::new(
+        format!("Supprimer « {name} » ?"),
+        "Le contenu du fichier sera définitivement perdu.",
+        "Supprimer",
+    );
     Pending { target: name.to_owned(), confirm }
 }
 
@@ -575,7 +600,9 @@ fn describe(ui: &mut Ui, file: &Value) {
         widgets::fact(ui, "Modifié", format::precise_date(text(file, "mtime")));
         widgets::fact(ui, "Blocs", format::integer(number(file, "chunks")));
         widgets::fact(ui, "Empreinte", text(file, "digest"));
-        for (name, content) in [("Métadonnées", metadata_text(file)), ("En-têtes", headers_text(&headers_of(file)))] {
+        for (name, content) in
+            [("Métadonnées", metadata_text(file)), ("En-têtes", headers_text(&headers_of(file)))]
+        {
             if !content.is_empty() {
                 widgets::fact(ui, name, content);
             }
@@ -589,7 +616,10 @@ fn headers_of(file: &Value) -> Headers {
 
 fn metadata_text(file: &Value) -> String {
     let pairs = file["metadata"].as_object().into_iter().flatten();
-    pairs.map(|(name, value)| format!("{name}: {}", value.as_str().unwrap_or_default())).collect::<Vec<_>>().join("\n")
+    pairs
+        .map(|(name, value)| format!("{name}: {}", value.as_str().unwrap_or_default()))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 impl Sheet {

@@ -40,8 +40,13 @@ impl Format {
         (Self::Cbor, "CBOR"),
     ];
     /// Ceux dans lesquels on peut écrire un message.
-    pub const EDITABLE: [(Self, &'static str); 5] =
-        [(Self::Json, "JSON"), (Self::Text, "Texte"), (Self::Xml, "XML"), (Self::Html, "HTML"), (Self::Cbor, "CBOR")];
+    pub const EDITABLE: [(Self, &'static str); 5] = [
+        (Self::Json, "JSON"),
+        (Self::Text, "Texte"),
+        (Self::Xml, "XML"),
+        (Self::Html, "HTML"),
+        (Self::Cbor, "CBOR"),
+    ];
 
     pub fn is_editable(self) -> bool {
         Self::EDITABLE.iter().any(|(format, _)| *format == self)
@@ -68,7 +73,8 @@ pub struct Rendered {
 
 /// Met en forme les formats qui ne dépendent d'aucun schéma.
 pub fn render(bytes: &[u8], format: Format) -> Rendered {
-    let plain = |text: String, notice: &str| Rendered { text, language: Language::Plain, notice: notice.into() };
+    let plain =
+        |text: String, notice: &str| Rendered { text, language: Language::Plain, notice: notice.into() };
     match format {
         Format::Hex => return plain(bananats_codec::hex::dump(bytes), ""),
         Format::Base64 => return plain(STANDARD.encode(bytes), ""),

@@ -105,7 +105,11 @@ const ADDED: [&str; 4] = ["Nats-Stream", "Nats-Subject", "Nats-Sequence", "Nats-
 
 fn own_headers(headers: &Headers) -> Headers {
     let added = |name: &str| ADDED.iter().any(|known| known.eq_ignore_ascii_case(name));
-    headers.iter().filter(|(name, _)| !added(name)).map(|(name, values)| (name.clone(), values.clone())).collect()
+    headers
+        .iter()
+        .filter(|(name, _)| !added(name))
+        .map(|(name, values)| (name.clone(), values.clone()))
+        .collect()
 }
 
 /// Les en-têtes d'un message renvoyé tel quel, sans ceux qui le feraient refuser.
@@ -189,7 +193,9 @@ impl Messages {
         let last = self.rows.last().map(|message| message.seq);
         let query = match (self.start.as_ref().unwrap_or(&Start::Latest), last) {
             (Start::Latest, None) => format!("interval=-{size}"),
-            (Start::Latest, Some(last)) => format!("interval=-{size}&seq_start={}", last.saturating_sub(1).max(1)),
+            (Start::Latest, Some(last)) => {
+                format!("interval=-{size}&seq_start={}", last.saturating_sub(1).max(1))
+            }
             (_, Some(last)) => format!("interval={size}&seq_start={}", last + 1),
             (Start::Sequence(seq), None) => format!("interval={size}&seq_start={seq}"),
             (Start::Date(date), None) => {
@@ -256,7 +262,8 @@ impl Messages {
         if found.len() >= LIVE_BURST {
             return self.reload();
         }
-        let mut fresh: Vec<_> = found.into_iter().filter(|message| message.seq > newest).map(Arc::new).collect();
+        let mut fresh: Vec<_> =
+            found.into_iter().filter(|message| message.seq > newest).map(Arc::new).collect();
         if fresh.is_empty() {
             return;
         }
@@ -366,7 +373,9 @@ impl Messages {
     fn typed_start(&self) -> Option<Start> {
         match self.start_kind {
             StartKind::Latest => Some(Start::Latest),
-            StartKind::Sequence => self.start_text.trim().parse().ok().filter(|seq| *seq > 0).map(Start::Sequence),
+            StartKind::Sequence => {
+                self.start_text.trim().parse().ok().filter(|seq| *seq > 0).map(Start::Sequence)
+            }
             StartKind::Date => read_date(&self.start_text).map(|date| Start::Date(date.to_rfc3339())),
         }
     }
@@ -396,8 +405,12 @@ impl Messages {
             if input::select(ui, "Point de départ", &mut self.start_kind, &kinds, 134.0) {
                 self.start_text = match self.start_kind {
                     StartKind::Latest => String::new(),
-                    StartKind::Sequence => info["state"]["first_seq"].as_u64().unwrap_or(1).max(1).to_string(),
-                    StartKind::Date => (Local::now() - chrono::TimeDelta::hours(1)).format(DATE_FORMAT).to_string(),
+                    StartKind::Sequence => {
+                        info["state"]["first_seq"].as_u64().unwrap_or(1).max(1).to_string()
+                    }
+                    StartKind::Date => {
+                        (Local::now() - chrono::TimeDelta::hours(1)).format(DATE_FORMAT).to_string()
+                    }
                 };
                 changed = true;
             }
@@ -406,11 +419,16 @@ impl Messages {
                 let typed = input::add(ui, input::text(&mut self.start_text, "").desired_width(width));
                 changed |= typed.changed();
                 if self.typed_start().is_none() {
-                    let expected = if self.start_kind == StartKind::Date { "31/01/2026 08:30" } else { "un nombre" };
-                    ui.label(RichText::new(format!("attendu : {expected}")).small().color(Palette::of(ui).danger));
+                    let expected =
+                        if self.start_kind == StartKind::Date { "31/01/2026 08:30" } else { "un nombre" };
+                    ui.label(
+                        RichText::new(format!("attendu : {expected}")).small().color(Palette::of(ui).danger),
+                    );
                 }
             }
-            if let Some(start) = self.typed_start().filter(|start| changed && Some(start) != self.start.as_ref()) {
+            if let Some(start) =
+                self.typed_start().filter(|start| changed && Some(start) != self.start.as_ref())
+            {
                 let mut prefs = cx.prefs.borrow_mut();
                 match start {
                     Start::Latest => drop(prefs.starts.remove(&self.start_key())),
@@ -441,8 +459,12 @@ impl Messages {
                     .on_disabled_hover_text("Sélectionnez exactement deux messages")
                     .clicked()
                 {
-                    let mut pair: Vec<_> =
-                        self.rows.iter().filter(|message| self.table.checked.contains(&message.seq)).cloned().collect();
+                    let mut pair: Vec<_> = self
+                        .rows
+                        .iter()
+                        .filter(|message| self.table.checked.contains(&message.seq))
+                        .cloned()
+                        .collect();
                     pair.sort_by_key(|message| message.seq);
                     if let [older, newer] = pair.as_slice() {
                         next = Some(Side::Compare(older.clone(), newer.clone()));
@@ -552,7 +574,11 @@ impl Messages {
             connection: self.connection.clone(),
             done: match seqs.as_slice() {
                 [seq] => format!("Message n° {seq} supprimé de « {} »", self.stream),
-                _ => format!("{} supprimés de « {} »", format::count(total as u64, "message", "messages"), self.stream),
+                _ => format!(
+                    "{} supprimés de « {} »",
+                    format::count(total as u64, "message", "messages"),
+                    self.stream
+                ),
             },
             failed: format!("Suppression incomplète dans « {} »", self.stream),
             refresh: vec![path(&self.connection, &["stream"])],
@@ -598,7 +624,8 @@ impl Messages {
                             self.ask_removal(vec![message.seq]);
                         }
                         if icon_button(ui, icon::ARROW_COUNTER_CLOCKWISE, "Renvoyer tel quel").clicked() {
-                            let text = format!("Une copie de ce message sera envoyée sur « {} ».", message.subject);
+                            let text =
+                                format!("Une copie de ce message sera envoyée sur « {} ».", message.subject);
                             let confirm = Confirm::new("Renvoyer ce message ?", text, "Renvoyer").harmless();
                             self.resending = Some(Pending { target: message.clone(), confirm });
                         }
@@ -615,7 +642,8 @@ impl Messages {
                 self.view.ui(ui, cx, &message.subject, &message.bytes);
                 if edit {
                     let bytes = message.bytes.clone();
-                    let form = MessageForm::from(cx, &self.connection, message.subject.clone(), bytes, &headers);
+                    let form =
+                        MessageForm::from(cx, &self.connection, message.subject.clone(), bytes, &headers);
                     *side = Side::Compose(Box::new(form));
                 }
             }
@@ -631,12 +659,17 @@ async fn delete_all(backend: Backend, target: String, seqs: Vec<u64>) -> Reply<(
         let reply = backend.send(Request::post(&target, &json!({ "seqs": batch }))).await?;
         let result: Deletions = backend::read(&reply)?;
         // un message déjà parti est bien ce que l'on voulait
-        let real = |failure: &DeletionFailure| !failure.error.contains("not found") && !failure.error.contains("no message");
+        let real = |failure: &DeletionFailure| {
+            !failure.error.contains("not found") && !failure.error.contains("no message")
+        };
         failed.extend(result.failed.into_iter().filter(real));
     }
     let Some(first) = failed.first() else { return Ok(()) };
     let count = format::count(failed.len() as u64, "message", "messages");
-    Err(Failure { status: 500, message: format!("{count} sur {} — n° {} : {}", seqs.len(), first.seq, first.error) })
+    Err(Failure {
+        status: 500,
+        message: format!("{count} sur {} — n° {} : {}", seqs.len(), first.seq, first.error),
+    })
 }
 
 fn comparison(ui: &mut Ui, cx: &Cx, older: &Message, newer: &Message) {
@@ -644,7 +677,11 @@ fn comparison(ui: &mut Ui, cx: &Cx, older: &Message, newer: &Message) {
     let text = |message: &Message| {
         let format = match cx.prefs.borrow().view_format {
             Format::Protobuf | Format::Cbor => {
-                if std::str::from_utf8(&message.bytes).is_ok() { Format::Json } else { Format::Hex }
+                if std::str::from_utf8(&message.bytes).is_ok() {
+                    Format::Json
+                } else {
+                    Format::Hex
+                }
             }
             format => format,
         };
@@ -654,8 +691,10 @@ fn comparison(ui: &mut Ui, cx: &Cx, older: &Message, newer: &Message) {
     let known = ui.data(|data| data.get_temp::<Arc<Vec<(ChangeTag, String)>>>(id));
     let lines = known.unwrap_or_else(|| {
         let (before, after) = (text(older), text(newer));
-        let diff = TextDiff::configure().timeout(std::time::Duration::from_secs(2)).diff_lines(&before, &after);
-        let lines = diff.iter_all_changes().map(|change| (change.tag(), change.value().trim_end().to_owned()));
+        let diff =
+            TextDiff::configure().timeout(std::time::Duration::from_secs(2)).diff_lines(&before, &after);
+        let lines =
+            diff.iter_all_changes().map(|change| (change.tag(), change.value().trim_end().to_owned()));
         let lines = Arc::new(lines.collect::<Vec<_>>());
         ui.data_mut(|data| data.insert_temp(id, lines.clone()));
         lines

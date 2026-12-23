@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use super::{
     View,
-    create::{Creating, Creation, Edition, Editing, Step},
+    create::{Creating, Creation, Editing, Edition, Step},
     is_gone,
     keys::Keys,
 };
@@ -66,7 +66,13 @@ pub fn lifetime(nanoseconds: u64) -> String {
 
 impl Buckets {
     pub fn new(connection: String) -> Self {
-        Self { connection, search: String::new(), table: TableState::default(), creating: None, removing: None }
+        Self {
+            connection,
+            search: String::new(),
+            table: TableState::default(),
+            creating: None,
+            removing: None,
+        }
     }
 }
 
@@ -105,10 +111,15 @@ impl View for Buckets {
                     };
                     input::search(ui, search, "Rechercher un bucket", 260.0);
                     let words = search.trim();
-                    let accepted = |row: usize| words.is_empty() || format::matches(words, text(&buckets[row], "bucket"));
+                    let accepted = |row: usize| {
+                        words.is_empty() || format::matches(words, text(&buckets[row], "bucket"))
+                    };
                     if !(0..buckets.len()).any(accepted) {
                         let (title, hint) = if words.is_empty() {
-                            ("Aucun bucket", "Un bucket garde des valeurs rangées par clé, avec leur historique.")
+                            (
+                                "Aucun bucket",
+                                "Un bucket garde des valeurs rangées par clé, avec leur historique.",
+                            )
                         } else {
                             ("Aucun résultat", "Essayez un autre nom.")
                         };
@@ -148,14 +159,23 @@ impl View for Buckets {
                         }
                     });
                     if let Some(row) = output.clicked {
-                        cx.open(Tab::new(TabKind::Bucket, connection.as_str(), text(&buckets[row], "bucket")));
+                        cx.open(Tab::new(
+                            TabKind::Bucket,
+                            connection.as_str(),
+                            text(&buckets[row], "bucket"),
+                        ));
                     }
                 });
             },
             |ui| {
                 let Some(creation) = creating else { return };
-                let what =
-                    Creating { connection, title: "Nouveau bucket", path: root.clone(), name_key: "bucket", what: "Bucket" };
+                let what = Creating {
+                    connection,
+                    title: "Nouveau bucket",
+                    path: root.clone(),
+                    name_key: "bucket",
+                    what: "Bucket",
+                };
                 match creation.ui(ui, cx, what) {
                     Step::Editing => {}
                     Step::Closed => *creating = None,

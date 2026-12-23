@@ -75,7 +75,8 @@ impl PayloadEditor {
         if self.format == Format::Cbor {
             match cbor::decode(&bytes) {
                 Ok((value, false)) => self.text = codec::format(&value),
-                Ok((_, true)) => self.lock("Ce message contient plusieurs valeurs CBOR à la suite : il n'est pas modifiable."),
+                Ok((_, true)) => self
+                    .lock("Ce message contient plusieurs valeurs CBOR à la suite : il n'est pas modifiable."),
                 Err(_) if bytes.is_empty() => self.text.clear(),
                 Err(error) => self.lock(&format!("Ce contenu n'est pas du CBOR : {error}.")),
             }
@@ -152,7 +153,11 @@ impl PayloadEditor {
                 if as_form {
                     self.enter_form(cx, schemas);
                 } else if incomplete {
-                    cx.toast("Terminez d'abord le formulaire", "Il manque des valeurs pour écrire le texte.", true);
+                    cx.toast(
+                        "Terminez d'abord le formulaire",
+                        "Il manque des valeurs pour écrire le texte.",
+                        true,
+                    );
                 } else {
                     self.leave_form();
                 }
@@ -211,7 +216,8 @@ impl PayloadEditor {
         if self.touched {
             // le texte déjà saisi est gardé : seule sa lecture change
             self.locked.clear();
-            if leaving_cbor && format == Format::Json
+            if leaving_cbor
+                && format == Format::Json
                 && let Ok(value) = codec::parse(&self.text)
             {
                 self.text = serde_json::to_string_pretty(&value.to_json()).unwrap_or_default();
@@ -238,7 +244,11 @@ impl PayloadEditor {
         let blank = self.text.trim().is_empty();
         let value = codec::parse(&self.text);
         if let (Err(_), false) = (&value, blank) {
-            cx.toast("Corrigez d'abord le texte", "Le formulaire ne peut pas s'ouvrir sur un contenu illisible.", true);
+            cx.toast(
+                "Corrigez d'abord le texte",
+                "Le formulaire ne peut pas s'ouvrir sur un contenu illisible.",
+                true,
+            );
             return;
         }
         let rule = self.rule.as_deref().and_then(|rule| schemas.rule(rule));
@@ -256,13 +266,21 @@ impl PayloadEditor {
 
 fn describe(issues: &[bananats_codec::form::Issue]) -> String {
     let mut lines: Vec<String> = Vec::new();
-    let missing: Vec<&str> = issues.iter().filter(|issue| issue.missing).map(|issue| issue.path.as_str()).collect();
+    let missing: Vec<&str> =
+        issues.iter().filter(|issue| issue.missing).map(|issue| issue.path.as_str()).collect();
     if !missing.is_empty() {
         let more = if missing.len() > MAX_ISSUES { "…" } else { "" };
-        lines.push(format!("Il reste à remplir : {}{more}", missing[..missing.len().min(MAX_ISSUES)].join(", ")));
+        lines.push(format!(
+            "Il reste à remplir : {}{more}",
+            missing[..missing.len().min(MAX_ISSUES)].join(", ")
+        ));
     }
     for issue in issues.iter().filter(|issue| !issue.missing).take(MAX_ISSUES) {
-        lines.push(if issue.path.is_empty() { issue.message.clone() } else { format!("{} : {}", issue.path, issue.message) });
+        lines.push(if issue.path.is_empty() {
+            issue.message.clone()
+        } else {
+            format!("{} : {}", issue.path, issue.message)
+        });
     }
     lines.join("\n")
 }

@@ -14,7 +14,12 @@ mod desktop {
     use eframe::{NativeOptions, egui::ViewportBuilder};
 
     #[derive(Parser)]
-    #[command(name = "bananats", version = bananats_server::VERSION, about = "BanaNats, client natif pour NATS et JetStream")]
+    #[command(
+        name = "bananats",
+        version = bananats_server::VERSION,
+        about = "BanaNats, client natif pour NATS et JetStream",
+        args_override_self = true
+    )]
     pub struct Cli {
         #[command(flatten)]
         settings: Settings,
@@ -79,7 +84,12 @@ mod desktop {
         fn everything_lives_in_the_user_directory_by_default() {
             let settings = read(&["bananats"]);
             let data = data_dir().display().to_string();
-            for place in [&settings.db_path, &settings.log_output, &settings.proto_schemas_path, &settings.cddl_schemas_path] {
+            for place in [
+                &settings.db_path,
+                &settings.log_output,
+                &settings.proto_schemas_path,
+                &settings.cddl_schemas_path,
+            ] {
                 assert!(place.starts_with(&data), "{place}");
             }
             assert_eq!(read(&["bananats", "--db-path", ":memory:"]).db_path, ":memory:");

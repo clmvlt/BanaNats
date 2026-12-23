@@ -39,11 +39,18 @@ pub struct Field {
 pub enum Kind {
     Text,
     /// Un nom, débarrassé des caractères que NATS refuse.
-    Name { forbidden: fn(char) -> bool, hint: &'static str },
+    Name {
+        forbidden: fn(char) -> bool,
+        hint: &'static str,
+    },
     Subjects,
     /// Champ vide : la valeur donnée, qui signifie « sans limite ».
-    Number { empty: Option<i64> },
-    Bytes { empty: Option<i64> },
+    Number {
+        empty: Option<i64>,
+    },
+    Bytes {
+        empty: Option<i64>,
+    },
     Duration,
     Switch,
     Select(&'static [(&'static str, &'static str)]),
@@ -51,7 +58,8 @@ pub enum Kind {
     Pairs,
 }
 
-const BYTE_UNITS: [(i64, &str); 5] = [(1, "o"), (1 << 10, "Kio"), (1 << 20, "Mio"), (1 << 30, "Gio"), (1 << 40, "Tio")];
+const BYTE_UNITS: [(i64, &str); 5] =
+    [(1, "o"), (1 << 10, "Kio"), (1 << 20, "Mio"), (1 << 30, "Gio"), (1 << 40, "Tio")];
 const TIME_UNITS: [(i64, &str); 5] = [
     (1_000_000, "ms"),
     (1_000_000_000, "s"),
@@ -107,7 +115,10 @@ impl ConfigForm {
     /// Reprend une configuration relue auprès du serveur, sans écraser une saisie en cours.
     pub fn follow(&mut self, value: &Value) {
         if *value != self.original && !self.is_dirty() {
-            *self = Self { raw: self.raw.as_ref().map(|_| pretty(value)), ..Self::edit(self.spec, value.clone()) };
+            *self = Self {
+                raw: self.raw.as_ref().map(|_| pretty(value)),
+                ..Self::edit(self.spec, value.clone())
+            };
         }
     }
 
@@ -121,7 +132,8 @@ impl ConfigForm {
 
     pub fn result(&self) -> Result<Value, String> {
         if let Some(raw) = &self.raw {
-            let value: Value = serde_json::from_str(raw).map_err(|error| format!("JSON illisible : {error}"))?;
+            let value: Value =
+                serde_json::from_str(raw).map_err(|error| format!("JSON illisible : {error}"))?;
             return if value.is_object() { Ok(value) } else { Err("un objet JSON est attendu".into()) };
         }
         for field in self.spec.sections.iter().flat_map(|section| section.fields) {
@@ -160,7 +172,11 @@ impl ConfigForm {
             let save = button_if(ui, ready, Look::Primary, icon::CHECK, action);
             let save = match &result {
                 Err(error) => save.on_disabled_hover_text(error),
-                Ok(_) => save.on_disabled_hover_text(if busy { "Enregistrement en cours" } else { "Rien n'a changé" }),
+                Ok(_) => save.on_disabled_hover_text(if busy {
+                    "Enregistrement en cours"
+                } else {
+                    "Rien n'a changé"
+                }),
             };
             if save.clicked() {
                 outcome = Some(Outcome::Save);
@@ -168,8 +184,14 @@ impl ConfigForm {
             if cancel && button(ui, Look::Quiet, "", "Annuler").clicked() {
                 outcome = Some(Outcome::Cancel);
             }
-            if !self.creating && self.is_dirty() && button(ui, Look::Quiet, icon::ARROW_COUNTER_CLOCKWISE, "Rétablir").clicked() {
-                *self = Self { raw: self.raw.as_ref().map(|_| pretty(&self.original)), ..Self::edit(self.spec, self.original.clone()) };
+            if !self.creating
+                && self.is_dirty()
+                && button(ui, Look::Quiet, icon::ARROW_COUNTER_CLOCKWISE, "Rétablir").clicked()
+            {
+                *self = Self {
+                    raw: self.raw.as_ref().map(|_| pretty(&self.original)),
+                    ..Self::edit(self.spec, self.original.clone())
+                };
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let name = if self.raw.is_some() { "Formulaire" } else { "JSON" };
@@ -208,7 +230,8 @@ impl ConfigForm {
             ui.label(RichText::new(section.title).font(strong_font(14.0)));
             ui.add_space(4.0);
             let columns = if ui.available_width() > 520.0 { 2 } else { 1 };
-            let shown: Vec<&'static Field> = section.fields.iter().filter(|field| self.is_shown(field)).collect();
+            let shown: Vec<&'static Field> =
+                section.fields.iter().filter(|field| self.is_shown(field)).collect();
             let mut waiting: Vec<&'static Field> = Vec::new();
             for field in shown {
                 let wide = matches!(field.kind, Kind::Subjects | Kind::Pairs);
@@ -311,7 +334,8 @@ impl Draft {
         match kind {
             Kind::Text | Kind::Name { .. } => draft.text = value.as_str().unwrap_or_default().to_owned(),
             Kind::Number { empty } => {
-                draft.text = value.as_i64().filter(|n| Some(*n) != *empty).map(|n| n.to_string()).unwrap_or_default();
+                draft.text =
+                    value.as_i64().filter(|n| Some(*n) != *empty).map(|n| n.to_string()).unwrap_or_default();
             }
             Kind::Bytes { empty } => {
                 let bytes = value.as_i64().filter(|n| Some(*n) != *empty && *n > 0).unwrap_or_default();
@@ -338,7 +362,9 @@ impl Draft {
                 let pairs = value.as_object().into_iter().flatten();
                 draft.pairs = pairs
                     .filter(|(key, _)| !is_reserved(key))
-                    .map(|(key, value)| (key.clone(), value.as_str().map_or_else(|| value.to_string(), str::to_owned)))
+                    .map(|(key, value)| {
+                        (key.clone(), value.as_str().map_or_else(|| value.to_string(), str::to_owned))
+                    })
                     .collect();
             }
             Kind::Switch | Kind::Select(_) => {}
@@ -399,7 +425,11 @@ fn edit(ui: &mut Ui, field: &Field, current: &Value, draft: &mut Draft) -> Optio
             }
             let id = ui.scope_id().with("caractères refusés");
             if let Some(Some(c)) = ui.data(|data| data.get_temp::<Option<char>>(id)) {
-                let name = if c.is_whitespace() { "Les espaces ne sont pas permis".into() } else { format!("Le caractère « {c} » n'est pas permis") };
+                let name = if c.is_whitespace() {
+                    "Les espaces ne sont pas permis".into()
+                } else {
+                    format!("Le caractère « {c} » n'est pas permis")
+                };
                 widgets::small(ui, format!("{name} dans un nom."));
             }
             changed.then(|| (!draft.text.is_empty()).then(|| draft.text.clone().into()))
@@ -409,7 +439,8 @@ fn edit(ui: &mut Ui, field: &Field, current: &Value, draft: &mut Draft) -> Optio
             let hint = "un sujet par ligne, par exemple recolte.>";
             input::add(ui, input::mono(input::area(&mut draft.text, hint, rows))).changed().then(|| {
                 let subjects = draft.text.split(|c: char| c.is_whitespace() || c == ',');
-                let subjects: Vec<Value> = subjects.filter(|subject| !subject.is_empty()).map(Value::from).collect();
+                let subjects: Vec<Value> =
+                    subjects.filter(|subject| !subject.is_empty()).map(Value::from).collect();
                 (!subjects.is_empty()).then(|| subjects.into())
             })
         }
@@ -418,7 +449,11 @@ fn edit(ui: &mut Ui, field: &Field, current: &Value, draft: &mut Draft) -> Optio
             input::add(ui, input::text(&mut draft.text, hint)).changed().then(|| {
                 let text: String = draft.text.chars().filter(|c| !c.is_whitespace()).collect();
                 let number = text.parse::<i64>().ok().filter(|n| *n >= 0);
-                draft.error = if text.is_empty() || number.is_some() { String::new() } else { "un nombre entier est attendu".into() };
+                draft.error = if text.is_empty() || number.is_some() {
+                    String::new()
+                } else {
+                    "un nombre entier est attendu".into()
+                };
                 number.or(*empty).map(Value::from)
             })
         }
@@ -437,7 +472,11 @@ fn edit(ui: &mut Ui, field: &Field, current: &Value, draft: &mut Draft) -> Optio
             input::add(ui, input::text(&mut draft.text, &example)).changed().then(|| {
                 let date = read_date(&draft.text);
                 let blank = draft.text.trim().is_empty();
-                draft.error = if blank || date.is_some() { String::new() } else { "date attendue, par exemple 31/01/2026 08:30".into() };
+                draft.error = if blank || date.is_some() {
+                    String::new()
+                } else {
+                    "date attendue, par exemple 31/01/2026 08:30".into()
+                };
                 date.map(|date| date.to_rfc3339().into())
             })
         }
@@ -462,8 +501,13 @@ fn edit(ui: &mut Ui, field: &Field, current: &Value, draft: &mut Draft) -> Optio
             }
             (before != draft.pairs).then(|| {
                 let named = draft.pairs.iter().filter(|(key, _)| !key.is_empty());
-                let mut pairs: Map<String, Value> =
-                    current.as_object().into_iter().flatten().filter(|(key, _)| is_reserved(key)).map(copy).collect();
+                let mut pairs: Map<String, Value> = current
+                    .as_object()
+                    .into_iter()
+                    .flatten()
+                    .filter(|(key, _)| is_reserved(key))
+                    .map(copy)
+                    .collect();
                 pairs.extend(named.map(|(key, value)| (key.clone(), value.clone().into())));
                 (!pairs.is_empty()).then(|| pairs.into())
             })
@@ -488,7 +532,8 @@ fn amount_field(
     changed.then(|| {
         let text: String = draft.text.chars().filter(|c| !c.is_whitespace()).collect();
         let number = text.replace(',', ".").parse::<f64>().ok().filter(|n| *n >= 0.0 && n.is_finite());
-        draft.error = if text.is_empty() || number.is_some() { String::new() } else { "un nombre est attendu".into() };
+        draft.error =
+            if text.is_empty() || number.is_some() { String::new() } else { "un nombre est attendu".into() };
         let value = number.map(|n| (n * draft.unit as f64).round() as i64);
         value.or(empty).map(Value::from)
     })
@@ -502,7 +547,8 @@ mod tests {
 
     #[test]
     fn unknown_settings_survive_an_edition() {
-        let mut form = ConfigForm::edit(&STREAM, json!({ "name": "A", "max_msgs": -1, "republish": { "src": ">" } }));
+        let mut form =
+            ConfigForm::edit(&STREAM, json!({ "name": "A", "max_msgs": -1, "republish": { "src": ">" } }));
         assert!(!form.is_dirty());
         form.set("description", Some("x".into()));
         assert!(form.is_dirty());

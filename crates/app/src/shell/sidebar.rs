@@ -1,7 +1,8 @@
 //! La barre latérale : connexions, sections et réglages.
 
 use eframe::egui::{
-    self, Align, Align2, CursorIcon, FontId, Image, Layout, Rect, Response, Role, ScrollArea, Sense, Ui, WidgetInfo, vec2,
+    self, Align, Align2, CursorIcon, FontId, Image, Layout, Rect, Response, Role, ScrollArea, Sense, Ui,
+    WidgetInfo, vec2,
 };
 
 use super::{Connections, SECTIONS, icon_of, title_of};
@@ -102,7 +103,8 @@ fn brand(ui: &mut Ui, cx: &Services) {
         let logo = Image::new(&cx.logo).fit_to_exact_size(vec2(26.0, 26.0)).sense(Sense::click());
         ui.add_space(4.0);
         let picture = ui.add(logo);
-        let name = egui::Label::new(egui::RichText::new("BanaNats").font(strong_font(16.0))).sense(Sense::click());
+        let name =
+            egui::Label::new(egui::RichText::new("BanaNats").font(strong_font(16.0))).sense(Sense::click());
         let name = ui.add(name);
         for response in [&picture, &name] {
             response.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Accueil"));
@@ -176,8 +178,14 @@ fn connection_rows(ui: &mut Ui, cx: &Services, connection: &Connection, current:
         let active = current.is_some_and(|tab| {
             tab.connection == *id && title_of(tab.kind) == name && tab.kind != TabKind::Connection
         });
-        let row =
-            Item { id: ui.scope_id().with(kind), text: name, icon: icon_of(kind), indent: 22.0, active, reserve: 0.0 };
+        let row = Item {
+            id: ui.scope_id().with(kind),
+            text: name,
+            icon: icon_of(kind),
+            indent: 22.0,
+            active,
+            reserve: 0.0,
+        };
         if item(ui, row).clicked() {
             cx.open(Tab::new(kind, id, ""));
         }

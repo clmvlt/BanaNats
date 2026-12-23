@@ -21,6 +21,7 @@ eframe = { version = "0.38", default-features = false }
 egui-phosphor = "0.15"
 egui_tiles = { version = "0.19", features = ["serde"] }
 percent-encoding = "2"
+png = "0.18"
 rfd = "0.18"
 serde.workspace = true
 serde_json.workspace = true
@@ -41,10 +42,12 @@ tracing = "0.1"
 eframe = { version = "0.38", default-features = false, features = ["glow", "links"] }
 gloo-net = "0.6"
 gloo-timers = { version = "0.3", features = ["futures"] }
-futures-util = "0.3"
+futures-channel = "0.3"
+futures-util = { version = "0.3", features = ["sink"] }
+js-sys = "0.3"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Document", "Element", "File", "FormData", "HtmlAnchorElement", "HtmlCanvasElement", "Location", "Storage", "Window"] }
+web-sys = { version = "0.3", features = ["Blob", "Document", "Element", "FormData", "HtmlAnchorElement", "HtmlCanvasElement", "Location", "Storage", "Window"] }
 
 [target.'cfg(windows)'.build-dependencies]
 winresource = "0.1"

@@ -38,7 +38,13 @@ impl MessageForm {
     }
 
     /// Reprend un message existant pour le modifier.
-    pub fn from(cx: &Services, connection: &str, subject: String, bytes: Arc<[u8]>, headers: &Headers) -> Self {
+    pub fn from(
+        cx: &Services,
+        connection: &str,
+        subject: String,
+        bytes: Arc<[u8]>,
+        headers: &Headers,
+    ) -> Self {
         Self::build(connection, subject, PayloadEditor::guess(cx, bytes), headers_text(headers))
     }
 

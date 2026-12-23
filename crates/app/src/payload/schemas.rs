@@ -72,7 +72,8 @@ impl Schemas {
 
     /// La première règle que la valeur respecte. Une règle qui accepte tout n'apprend rien.
     pub fn detect(&self, value: &Value) -> Option<String> {
-        let candidates = self.cddl.iter().take(MAX_TRIED).filter_map(|file| Some((file, file.schema.as_ref().ok()?)));
+        let candidates =
+            self.cddl.iter().take(MAX_TRIED).filter_map(|file| Some((file, file.schema.as_ref().ok()?)));
         for (file, schema) in candidates {
             for rule in &file.messages {
                 let demanding = schema.check(rule, &Value::Undefined).is_err();
@@ -87,7 +88,10 @@ impl Schemas {
     pub fn choices(&self) -> Vec<(String, String)> {
         let of_file = |file: &CddlFile| {
             let id = file.id.clone();
-            file.messages.iter().map(move |rule| (format!("{id}#{rule}"), format!("{rule}  ({id})"))).collect::<Vec<_>>()
+            file.messages
+                .iter()
+                .map(move |rule| (format!("{id}#{rule}"), format!("{rule}  ({id})")))
+                .collect::<Vec<_>>()
         };
         self.cddl.iter().flat_map(of_file).collect()
     }

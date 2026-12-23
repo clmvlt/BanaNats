@@ -1,8 +1,8 @@
 //! Champs de saisie.
 
 use eframe::egui::{
-    self, Color32, ComboBox, CursorIcon, FontSelection, Id, Label, Response, RichText, Sense, Stroke, TextEdit, Ui,
-    Role, WidgetInfo, vec2,
+    self, Color32, ComboBox, CursorIcon, FontSelection, Id, Label, Response, RichText, Role, Sense, Stroke,
+    TextEdit, Ui, WidgetInfo, vec2,
 };
 
 use super::icon;
@@ -83,7 +83,8 @@ pub fn secret(ui: &mut Ui, value: &mut String, hint: &str) -> Response {
 
 pub fn search(ui: &mut Ui, value: &mut String, hint: &str, width: f32) -> Response {
     let color = Palette::of(ui).muted;
-    let edit = text(value, hint).prefix(RichText::new(icon::MAGNIFYING_GLASS).color(color)).desired_width(width);
+    let edit =
+        text(value, hint).prefix(RichText::new(icon::MAGNIFYING_GLASS).color(color)).desired_width(width);
     let response = ui.add(edit);
     if response.has_focus() && ui.input(|input| input.key_pressed(egui::Key::Escape)) {
         value.clear();

@@ -138,7 +138,9 @@ impl View for Streams {
                         (internal || !is_internal(info))
                             && (words.is_empty()
                                 || format::matches(words, name_of(info))
-                                || list(&info["config"]["subjects"]).iter().any(|subject| format::matches(words, subject)))
+                                || list(&info["config"]["subjects"])
+                                    .iter()
+                                    .any(|subject| format::matches(words, subject)))
                     };
                     if !(0..streams.len()).any(accepted) {
                         let (text, hint) = if words.is_empty() {
@@ -185,8 +187,13 @@ impl View for Streams {
                                     *removing = Some(confirm_removal(name));
                                 }
                                 let refusal = purge_refusal(info);
-                                let label = if refusal.is_empty() { format!("Purger {name}") } else { refusal.into() };
-                                if icon_button_if(ui, refusal.is_empty(), icon::BROOM, &label, None).clicked() {
+                                let label = if refusal.is_empty() {
+                                    format!("Purger {name}")
+                                } else {
+                                    refusal.into()
+                                };
+                                if icon_button_if(ui, refusal.is_empty(), icon::BROOM, &label, None).clicked()
+                                {
                                     *purging = Some(PurgeDialog::new(connection, info));
                                 }
                             }

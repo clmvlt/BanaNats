@@ -155,7 +155,11 @@ impl Services {
         task
     }
 
-    pub fn request<T: DeserializeOwned + Send + 'static>(&self, act: Act, request: Request) -> Task<Reply<T>> {
+    pub fn request<T: DeserializeOwned + Send + 'static>(
+        &self,
+        act: Act,
+        request: Request,
+    ) -> Task<Reply<T>> {
         let backend = self.backend.clone();
         self.act(act, async move { backend::read(&backend.send(request).await?) })
     }
@@ -197,7 +201,12 @@ impl Services {
         }
         let failed = !detail.is_empty();
         let mut journal = self.journal.borrow_mut();
-        journal.push(JournalEntry { time: Utc::now(), connection, text: text.clone(), error: detail.clone() });
+        journal.push(JournalEntry {
+            time: Utc::now(),
+            connection,
+            text: text.clone(),
+            error: detail.clone(),
+        });
         if journal.len() > MAX_JOURNAL {
             journal.remove(0);
         }
@@ -267,11 +276,20 @@ fn load_logo(ctx: &egui::Context) -> egui::TextureHandle {
     let icon = logo();
     let size = [icon.width as usize, icon.height as usize];
     let image = egui::ColorImage::from_rgba_unmultiplied(size, &icon.rgba);
-    ctx.load_texture("logo", image, egui::TextureOptions::LINEAR.with_mipmap_mode(Some(egui::TextureFilter::Linear)))
+    ctx.load_texture(
+        "logo",
+        image,
+        egui::TextureOptions::LINEAR.with_mipmap_mode(Some(egui::TextureFilter::Linear)),
+    )
 }
 
 pub fn logo() -> egui::IconData {
-    eframe::icon_data::from_png_bytes(include_bytes!("../assets/logo.png")).expect("logo valide")
+    let mut image = png::Decoder::new(std::io::Cursor::new(include_bytes!("../assets/logo.png")));
+    image.set_transformations(png::Transformations::ALPHA | png::Transformations::STRIP_16);
+    let mut reader = image.read_info().expect("logo valide");
+    let mut rgba = vec![0; reader.output_buffer_size().expect("logo de taille raisonnable")];
+    let frame = reader.next_frame(&mut rgba).expect("logo valide");
+    egui::IconData { rgba, width: frame.width, height: frame.height }
 }
 
 /// Tout ce qui ne peut pas figurer tel quel dans un segment de chemin.

@@ -78,7 +78,9 @@ fn read_ttl(text: &str) -> Result<i64, &'static str> {
         return Ok(0);
     }
     let seconds = text.trim().parse::<i64>().ok().filter(|seconds| *seconds > 0);
-    seconds.and_then(|seconds| seconds.checked_mul(1_000_000_000)).ok_or("La durée de vie est un nombre de secondes.")
+    seconds
+        .and_then(|seconds| seconds.checked_mul(1_000_000_000))
+        .ok_or("La durée de vie est un nombre de secondes.")
 }
 
 impl Keys {
@@ -133,9 +135,14 @@ impl Keys {
                         cx.prefs.borrow_mut().show_deleted_keys = deleted;
                     }
                     if marks > 0 && icon_button(ui, icon::BROOM, "Nettoyer les clés supprimées").clicked() {
-                        let text = "Les marques de suppression et l'historique restant de ces clés seront effacés.";
-                        let title = format!("Nettoyer {} ?", format::count(marks as u64, "clé supprimée", "clés supprimées"));
-                        *cleaning = Some(Pending { target: (), confirm: Confirm::new(title, text, "Nettoyer") });
+                        let text =
+                            "Les marques de suppression et l'historique restant de ces clés seront effacés.";
+                        let title = format!(
+                            "Nettoyer {} ?",
+                            format::count(marks as u64, "clé supprimée", "clés supprimées")
+                        );
+                        *cleaning =
+                            Some(Pending { target: (), confirm: Confirm::new(title, text, "Nettoyer") });
                     }
                 }
             });
@@ -176,13 +183,19 @@ impl Keys {
                     "key" if entry.deleted => faded(ui, &entry.key),
                     "key" => table::text(ui, &entry.key),
                     "state" if entry.deleted => {
-                        widgets::badge(ui, if entry.purged { "purgée" } else { "supprimée" }, Palette::of(ui).danger);
+                        widgets::badge(
+                            ui,
+                            if entry.purged { "purgée" } else { "supprimée" },
+                            Palette::of(ui).danger,
+                        );
                     }
                     "state" => {}
                     "revision" => faded(ui, entry.revision.to_string()),
                     "time" => faded(ui, format::ago(&entry.time)),
                     _ => {
-                        if !entry.deleted && icon_button(ui, icon::TRASH, &format!("Supprimer {}", entry.key)).clicked() {
+                        if !entry.deleted
+                            && icon_button(ui, icon::TRASH, &format!("Supprimer {}", entry.key)).clicked()
+                        {
                             *removing = Some(confirm_removal(&entry.key, Removal::Delete));
                         }
                     }
@@ -235,7 +248,9 @@ impl Keys {
             let target = path(&self.connection, &["kv", &self.bucket, "key", &key]);
             let (done, request) = match removal {
                 Removal::Delete => (format!("Clé « {key} » supprimée"), Request::delete(target)),
-                Removal::Purge => (format!("Clé « {key} » purgée"), Request::post_empty(format!("{target}/purge"))),
+                Removal::Purge => {
+                    (format!("Clé « {key} » purgée"), Request::post_empty(format!("{target}/purge")))
+                }
             };
             let failed = format!("Suppression de « {key} » impossible");
             let act = Act { connection: self.connection.clone(), done, failed, refresh: refresh.clone() };
@@ -333,7 +348,10 @@ fn show_key(
             .iter()
             .map(|version| {
                 let state = if version.deleted { " (supprimée)" } else { "" };
-                (version.revision, format!("n° {} — {}{state}", version.revision, format::date(&version.time)))
+                (
+                    version.revision,
+                    format!("n° {} — {}{state}", version.revision, format::date(&version.time)),
+                )
             })
             .collect();
         let mut current = shown.revision;
@@ -347,7 +365,8 @@ fn show_key(
     }
     widgets::fact(ui, "Modifiée", format::precise_date(&shown.time));
     if shown.deleted {
-        let text = if shown.purged { "Cette clé a été purgée." } else { "Cette clé a été supprimée." };
+        let text =
+            if shown.purged { "Cette clé a été purgée." } else { "Cette clé a été supprimée." };
         widgets::notice(ui, Palette::of(ui).warning, icon::TRASH, text);
         return asked;
     }
@@ -368,7 +387,11 @@ impl Writing {
         widgets::header(
             ui,
             |ui| {
-                let title = if self.is_new { "Nouvelle clé".to_owned() } else { format!("Modifier « {} »", self.key) };
+                let title = if self.is_new {
+                    "Nouvelle clé".to_owned()
+                } else {
+                    format!("Modifier « {} »", self.key)
+                };
                 widgets::title(ui, title);
             },
             |ui| close = icon_button(ui, icon::X, "Fermer").clicked(),
@@ -382,9 +405,12 @@ impl Writing {
             let key = self.key.trim().to_owned();
             input::field(ui, "Valeur", "", |ui| self.editor.ui(ui, cx, &format!("$KV.{bucket}.{key}"), 12));
             if per_key_ttl {
-                input::field(ui, "Durée de vie, en secondes", "Laissez vide pour garder la valeur sans limite.", |ui| {
-                    input::add(ui, input::text(&mut self.ttl, "3600").desired_width(140.0))
-                });
+                input::field(
+                    ui,
+                    "Durée de vie, en secondes",
+                    "Laissez vide pour garder la valeur sans limite.",
+                    |ui| input::add(ui, input::text(&mut self.ttl, "3600").desired_width(140.0)),
+                );
             }
             let (bytes, ttl) = (self.editor.bytes(), read_ttl(if per_key_ttl { &self.ttl } else { "" }));
             let problem = key_problem(&key)

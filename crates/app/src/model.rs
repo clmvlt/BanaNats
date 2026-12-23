@@ -192,7 +192,8 @@ impl From<RawEntry> for KeyEntry {
 
 /// Les en-têtes tels qu'on les écrit : `Nom: valeur`, un par ligne.
 pub fn headers_text(headers: &Headers) -> String {
-    let lines = headers.iter().flat_map(|(name, values)| values.iter().map(move |value| format!("{name}: {value}")));
+    let lines =
+        headers.iter().flat_map(|(name, values)| values.iter().map(move |value| format!("{name}: {value}")));
     lines.collect::<Vec<_>>().join("\n")
 }
 
@@ -237,7 +238,8 @@ mod tests {
 
     #[test]
     fn a_message_tolerates_missing_parts() {
-        let message: Message = serde_json::from_str(r#"{"subject":"a","payload":null,"headers":null}"#).unwrap();
+        let message: Message =
+            serde_json::from_str(r#"{"subject":"a","payload":null,"headers":null}"#).unwrap();
         assert!(message.bytes.is_empty() && message.headers.is_empty());
     }
 }

@@ -37,13 +37,26 @@ impl View for About {
                     ui.add_space(4.0);
                     if about["should_update"] == true {
                         let latest = text(about, "latest_version");
-                        widgets::notice(ui, palette.warning, icon::INFO, &format!("La version {latest} est disponible."));
+                        widgets::notice(
+                            ui,
+                            palette.warning,
+                            icon::INFO,
+                            &format!("La version {latest} est disponible."),
+                        );
                     } else if text(about, "current_version") != "dev" {
-                        widgets::notice(ui, palette.success, icon::CHECK_CIRCLE, "Vous avez la dernière version.");
+                        widgets::notice(
+                            ui,
+                            palette.success,
+                            icon::CHECK_CIRCLE,
+                            "Vous avez la dernière version.",
+                        );
                     }
                 }
                 (None, Some(_)) => {
-                    widgets::muted(ui, "La recherche de mises à jour n'a pas abouti. Vérifiez la connexion à Internet.");
+                    widgets::muted(
+                        ui,
+                        "La recherche de mises à jour n'a pas abouti. Vérifiez la connexion à Internet.",
+                    );
                 }
                 (None, None) => {
                     ui.add(eframe::egui::Spinner::new().size(16.0));

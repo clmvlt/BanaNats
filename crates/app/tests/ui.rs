@@ -69,7 +69,9 @@ impl Desk {
 
     #[track_caller]
     fn click(&mut self, name: &str) {
-        self.until(name, |screen| Self::last(screen, name).is_some_and(|node| !node.accesskit_node().is_disabled()));
+        self.until(name, |screen| {
+            Self::last(screen, name).is_some_and(|node| !node.accesskit_node().is_disabled())
+        });
         // la mise en page peut encore bouger d'une image à l'autre
         self.screen.run_steps(2);
         Self::last(&self.screen, name).unwrap().click();

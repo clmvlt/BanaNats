@@ -1,11 +1,15 @@
 //! Un tableau qui ne dessine que ses lignes visibles : cent mille lignes coûtent autant
 //! que trente.
 
-use std::{collections::HashSet, fmt::{Debug, Display}, hash::Hash};
+use std::{
+    collections::HashSet,
+    fmt::{Debug, Display},
+    hash::Hash,
+};
 
 use eframe::egui::{
-    self, Align, Color32, CursorIcon, EventFilter, Id, Key, Layout, Modifiers, Rect, RichText, ScrollArea, Sense,
-    Stroke, Ui, UiBuilder, Role, WidgetInfo, pos2, vec2,
+    self, Align, Color32, CursorIcon, EventFilter, Id, Key, Layout, Modifiers, Rect, RichText, Role,
+    ScrollArea, Sense, Stroke, Ui, UiBuilder, WidgetInfo, pos2, vec2,
 };
 
 use super::icon;
@@ -224,7 +228,9 @@ impl<K: Clone + Eq + Hash + Debug + Display> Table<'_, K> {
     fn layout(&self, room: f32) -> Vec<(&Column, f32, f32)> {
         let mut shown: Vec<&Column> = self.columns.iter().collect();
         while shown.iter().map(|column| column.width).sum::<f32>() > room {
-            let Some(rank) = shown.iter().map(|column| column.drop).max().filter(|rank| *rank > 0) else { break };
+            let Some(rank) = shown.iter().map(|column| column.drop).max().filter(|rank| *rank > 0) else {
+                break;
+            };
             let last = shown.iter().rposition(|column| column.drop == rank).unwrap_or_default();
             shown.remove(last);
         }
@@ -255,8 +261,11 @@ impl<K: Clone + Eq + Hash + Debug + Display> Table<'_, K> {
             check(ui, place, all, some && !all, response.hovered());
             response.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, all, name));
             if response.on_hover_text(name).clicked() {
-                state.checked =
-                    if all { HashSet::new() } else { state.order.iter().map(|row| (self.key)(*row)).collect() };
+                state.checked = if all {
+                    HashSet::new()
+                } else {
+                    state.order.iter().map(|row| (self.key)(*row)).collect()
+                };
             }
         }
         let sort = cx.prefs.borrow().sort.get(self.name).cloned();
@@ -265,13 +274,18 @@ impl<K: Clone + Eq + Hash + Debug + Display> Table<'_, K> {
             let sortable = column.sortable && self.sort_key.is_some();
             let sense = if sortable { Sense::click() } else { Sense::hover() };
             let response = ui.interact(place, ui.scope_id().with((self.name, column.id)), sense);
-            let direction = sort.as_ref().filter(|(id, _)| id == column.id).map(|(_, descending)| *descending);
+            let direction =
+                sort.as_ref().filter(|(id, _)| id == column.id).map(|(_, descending)| *descending);
             let arrow = match direction {
                 Some(true) => format!(" {}", icon::ARROW_DOWN),
                 Some(false) => format!(" {}", icon::ARROW_UP),
                 None => String::new(),
             };
-            let color = if direction.is_some() || (sortable && response.hovered()) { palette.text } else { palette.muted };
+            let color = if direction.is_some() || (sortable && response.hovered()) {
+                palette.text
+            } else {
+                palette.muted
+            };
             let (align, at) = match column.right {
                 true => (egui::Align2::RIGHT_CENTER, place.right_center() - vec2(PADDING, 0.0)),
                 false => (egui::Align2::LEFT_CENTER, place.left_center() + vec2(PADDING, 0.0)),
@@ -282,13 +296,17 @@ impl<K: Clone + Eq + Hash + Debug + Display> Table<'_, K> {
             if !sortable {
                 continue;
             }
-            response.widget_info(|| WidgetInfo::labeled(Role::Button, true, format!("Trier par {}", column.title)));
+            response.widget_info(|| {
+                WidgetInfo::labeled(Role::Button, true, format!("Trier par {}", column.title))
+            });
             if response.on_hover_cursor(CursorIcon::PointingHand).clicked() {
                 let mut prefs = cx.prefs.borrow_mut();
                 // croissant, puis décroissant, puis l'ordre d'origine
                 match direction {
                     None => drop(prefs.sort.insert(self.name.to_owned(), (column.id.to_owned(), false))),
-                    Some(false) => drop(prefs.sort.insert(self.name.to_owned(), (column.id.to_owned(), true))),
+                    Some(false) => {
+                        drop(prefs.sort.insert(self.name.to_owned(), (column.id.to_owned(), true)))
+                    }
                     Some(true) => drop(prefs.sort.remove(self.name)),
                 }
             }
@@ -320,7 +338,11 @@ impl<K: Clone + Eq + Hash + Debug + Display> Table<'_, K> {
             _ => Color32::TRANSPARENT,
         };
         ui.painter().rect_filled(rect, 0.0, fill);
-        ui.painter().hline(rect.x_range(), rect.bottom() - 0.5, Stroke::new(1.0, palette.line.gamma_multiply(0.55)));
+        ui.painter().hline(
+            rect.x_range(),
+            rect.bottom() - 0.5,
+            Stroke::new(1.0, palette.line.gamma_multiply(0.55)),
+        );
         response.widget_info(|| WidgetInfo::selected(Role::Button, true, opened, format!("Ouvrir {key}")));
         if response.clicked() {
             state.anchor = Some(key.clone());
@@ -329,10 +351,14 @@ impl<K: Clone + Eq + Hash + Debug + Display> Table<'_, K> {
         if self.checkable {
             let place = Rect::from_min_size(rect.min, vec2(CHECK, ROW));
             let response = ui.interact(place, row_id.with("case"), Sense::click());
-            response.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, checked, format!("Sélectionner {key}")));
+            response.widget_info(|| {
+                WidgetInfo::selected(Role::CheckBox, true, checked, format!("Sélectionner {key}"))
+            });
             check(ui, place, checked, false, response.hovered());
             if response.clicked() {
-                let range = ui.input(|input| input.modifiers.shift).then(|| self.position(state, state.anchor.as_ref()));
+                let range = ui
+                    .input(|input| input.modifiers.shift)
+                    .then(|| self.position(state, state.anchor.as_ref()));
                 match range.flatten() {
                     Some(from) => {
                         let (from, to) = (from.min(position), from.max(position));
@@ -346,12 +372,14 @@ impl<K: Clone + Eq + Hash + Debug + Display> Table<'_, K> {
             }
         }
         for (column, x, width) in columns {
-            let place = Rect::from_min_size(pos2(rect.left() + x, rect.top()), vec2(*width, ROW)).shrink2(vec2(PADDING, 0.0));
+            let place = Rect::from_min_size(pos2(rect.left() + x, rect.top()), vec2(*width, ROW))
+                .shrink2(vec2(PADDING, 0.0));
             let layout = match column.right {
                 true => Layout::right_to_left(Align::Center),
                 false => Layout::left_to_right(Align::Center),
             };
-            let mut inner = ui.new_child(UiBuilder::new().id_salt((&key, column.id)).max_rect(place).layout(layout));
+            let mut inner =
+                ui.new_child(UiBuilder::new().id_salt((&key, column.id)).max_rect(place).layout(layout));
             inner.set_clip_rect(place.expand2(vec2(4.0, 0.0)).intersect(ui.clip_rect()));
             inner.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
             inner.spacing_mut().item_spacing.x = 4.0;

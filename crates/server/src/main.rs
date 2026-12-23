@@ -14,7 +14,7 @@ use clap::Parser;
 use tokio::net::TcpListener;
 
 #[derive(Parser)]
-#[command(version = bananats_server::VERSION, about = "BanaNats, client NATS dans le navigateur")]
+#[command(version = bananats_server::VERSION, about = "BanaNats, client NATS dans le navigateur", args_override_self = true)]
 struct Cli {
     /// Adresse d'écoute. Toute personne qui l'atteint peut lire les identifiants enregistrés :
     /// ne pas quitter 127.0.0.1 sans protection devant

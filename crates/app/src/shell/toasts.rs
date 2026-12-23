@@ -15,11 +15,16 @@ pub fn show(ctx: &egui::Context, cx: &Services) {
     let left = (next - cx.now()).max(0.05);
     ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
     let palette = Palette::of_ctx(ctx);
-    let area = Area::new(egui::Id::unique("annonces")).order(Order::Tooltip).anchor(Align2::RIGHT_BOTTOM, vec2(-16.0, -16.0));
+    let area = Area::new(egui::Id::unique("annonces"))
+        .order(Order::Tooltip)
+        .anchor(Align2::RIGHT_BOTTOM, vec2(-16.0, -16.0));
     area.show(ctx, |ui| {
         for (i, toast) in toasts.iter().enumerate() {
-            let (symbol, color) =
-                if toast.error { (icon::WARNING_CIRCLE, palette.danger) } else { (icon::CHECK_CIRCLE, palette.success) };
+            let (symbol, color) = if toast.error {
+                (icon::WARNING_CIRCLE, palette.danger)
+            } else {
+                (icon::CHECK_CIRCLE, palette.success)
+            };
             let frame = Frame::new()
                 .fill(palette.raised)
                 .stroke(Stroke::new(1.0, palette.line))
