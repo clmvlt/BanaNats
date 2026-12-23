@@ -47,7 +47,8 @@ jobs:
           curl -fsSL --retry 5 -O "$base/$ARCHIVE" -O "$base/SHA256SUMS"
           grep " $ARCHIVE\$" SHA256SUMS | sha256sum --check
           if [[ "$RUNNER_OS" == Windows ]]; then
-            unzip -jq "$ARCHIVE" '*/nats-server.exe'
+            # le tar de Windows, contrairement à celui de Git, sait ouvrir un zip
+            "$SYSTEMROOT/System32/tar.exe" -xf "$ARCHIVE" --strip-components=1
             cygpath -w "$PWD" >> "$GITHUB_PATH"
           else
             tar -xzf "$ARCHIVE" --strip-components=1

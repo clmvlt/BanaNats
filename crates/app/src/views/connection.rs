@@ -1,6 +1,6 @@
 //! Une connexion : ses réglages, l'état du serveur et ses clients.
 
-use eframe::egui::{self, Label, RichText, ScrollArea, Ui, vec2};
+use eframe::egui::{self, Align, Label, Layout, RichText, ScrollArea, Ui, vec2};
 use serde_json::Value;
 
 use super::{View, connections};
@@ -338,9 +338,10 @@ fn tiles(ui: &mut Ui, tiles: &[(&str, String, String)]) {
     let width = ((ui.available_width() + GAP) / columns as f32 - GAP).min(1.5 * TILE);
     ui.spacing_mut().item_spacing = vec2(GAP, GAP);
     for row in tiles.chunks(columns) {
-        ui.horizontal(|ui| {
+        ui.horizontal_top(|ui| {
             for (name, value, detail) in row {
-                ui.allocate_ui(vec2(width, 0.0), |ui| tile(ui, name, value, detail));
+                let layout = Layout::top_down(Align::Min);
+                ui.allocate_ui_with_layout(vec2(width, 0.0), layout, |ui| tile(ui, name, value, detail));
             }
         });
     }
@@ -389,7 +390,7 @@ fn server(ui: &mut Ui, report: &Value) {
             (
                 "Abonnements",
                 count("subscriptions"),
-                format!("{} clients trop lents", count("slow_consumers")),
+                format::count(number(varz, "slow_consumers"), "client trop lent", "clients trop lents"),
             ),
         ];
         tiles(ui, &general);
@@ -408,7 +409,11 @@ fn server(ui: &mut Ui, report: &Value) {
         let storage = [
             ("Sur disque", format::bytes(number(stats, "storage")), limit("max_storage")),
             ("En mémoire", format::bytes(number(stats, "memory")), limit("max_memory")),
-            ("Appels à l'API", api("total"), format!("{} erreurs", api("errors"))),
+            (
+                "Appels à l'API",
+                api("total"),
+                format::count(number(&stats["api"], "errors"), "erreur", "erreurs"),
+            ),
         ];
         tiles(ui, &storage);
     });
