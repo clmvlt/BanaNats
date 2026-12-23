@@ -8,7 +8,6 @@ repository.workspace = true
 
 [dependencies]
 base64.workspace = true
-prost = "0.14"
 prost-reflect = "0.16"
 protox = { version = "0.10", default-features = false }
 regex-lite = "0.1"

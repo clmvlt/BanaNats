@@ -218,7 +218,6 @@ name = "bananats-codec"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
- "prost",
  "prost-reflect",
  "protox",
  "regex-lite",

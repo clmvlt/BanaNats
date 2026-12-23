@@ -184,7 +184,7 @@ async fn the_web_server_exposes_the_same_follow_up() {
 async fn other_web_pages_are_kept_out() {
     use axum::{body::Body, http::Request};
     use tower::ServiceExt;
-    let service = web::service(open_app(false), None);
+    let service = web::service(open_app(), None);
     let call = async |origin: &str| {
         let request = Request::get("/api/connection")
             .header("host", "127.0.0.1:31411")

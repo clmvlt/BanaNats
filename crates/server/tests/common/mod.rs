@@ -87,7 +87,7 @@ pub struct Bench {
     pub id: String,
 }
 
-pub fn open_app(desktop: bool) -> AppState {
+pub fn open_app() -> AppState {
     let demo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../demo");
     let settings = Settings {
         log_level: "error".into(),
@@ -97,13 +97,13 @@ pub fn open_app(desktop: bool) -> AppState {
         cddl_schemas_path: demo.join("cddl").display().to_string(),
         nats_cli_contexts: String::new(),
     };
-    AppState::open(&settings, Policy { loopback: true, desktop }).unwrap()
+    AppState::open(&settings, Policy { loopback: true }).unwrap()
 }
 
 impl Bench {
     pub async fn new() -> Self {
         let nats = start_nats("");
-        let app = open_app(false);
+        let app = open_app();
         let mut bench = Self { router: bananats_server::router(app.clone()), app, nats, id: String::new() };
         let host = format!("127.0.0.1:{}", bench.nats.port);
         let saved = bench.ok("POST /api/connection", json!({ "name": "test", "hosts": [host] })).await;

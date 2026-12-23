@@ -1,4 +1,4 @@
-//! Protection du service local. Il donne accès aux identifiants NATS : une page web
+//! Protection du service web local. Il donne accès aux identifiants NATS : une page web
 //! quelconque ouverte dans le navigateur ne doit pas pouvoir l'appeler.
 
 use std::{net::IpAddr, time::Instant};
@@ -12,15 +12,12 @@ use axum::{
 
 use crate::{AppState, error::ApiError};
 
-/// Port de `trunk serve` pendant le développement de l'interface.
+/// Port du serveur de développement, pendant le développement de l'interface.
 const DEV_PORT: &str = "5173";
-/// Origines de la fenêtre de l'application selon le système.
-const DESKTOP_ORIGINS: [&str; 3] = ["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"];
 
 pub struct Policy {
     /// Écoute limitée à cette machine : seul un nom local est alors légitime.
     pub loopback: bool,
-    pub desktop: bool,
 }
 
 pub async fn protect(State(app): State<AppState>, request: Request, next: Next) -> Response {
@@ -67,7 +64,6 @@ impl Policy {
         let (_, authority) = text.split_once("://").unwrap_or_default();
         let dev = authority.strip_suffix(DEV_PORT).and_then(|name| name.strip_suffix(':'));
         let accepted = authority.eq_ignore_ascii_case(host)
-            || (self.desktop && DESKTOP_ORIGINS.contains(&text))
             || (self.loopback && matches!(dev, Some("localhost" | "127.0.0.1")));
         if accepted { Ok(Some(origin.clone())) } else { Err("origine refusée") }
     }
@@ -96,7 +92,7 @@ mod tests {
         policy.check(&request.body(axum::body::Body::empty()).unwrap()).is_ok()
     }
 
-    const LOCAL: fn() -> Policy = || Policy { loopback: true, desktop: false };
+    const LOCAL: fn() -> Policy = || Policy { loopback: true };
 
     #[test]
     fn foreign_origins_are_refused() {
@@ -112,14 +108,7 @@ mod tests {
     fn dns_rebinding_is_refused_on_loopback_only() {
         assert!(!check(LOCAL(), "exemple.com:31411", Some("http://exemple.com:31411")));
         assert!(check(LOCAL(), "[::1]:31411", None));
-        let shared = Policy { loopback: false, desktop: false };
+        let shared = Policy { loopback: false };
         assert!(check(shared, "nats.interne:31411", Some("https://nats.interne:31411")));
-    }
-
-    #[test]
-    fn the_window_origin_is_only_trusted_by_the_desktop_app() {
-        assert!(!check(LOCAL(), "127.0.0.1:31411", Some("tauri://localhost")));
-        let desktop = Policy { loopback: true, desktop: true };
-        assert!(check(desktop, "127.0.0.1:31411", Some("tauri://localhost")));
     }
 }

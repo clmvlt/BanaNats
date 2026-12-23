@@ -39,7 +39,7 @@ async fn main() -> anyhow::Result<()> {
         cli.settings.nats_cli_contexts = "./clicontexts".into();
     }
     logging::start(&cli.settings)?;
-    let policy = Policy { loopback: is_loopback(&cli.host), desktop: false };
+    let policy = Policy { loopback: is_loopback(&cli.host) };
     let app = AppState::open(&cli.settings, policy)?;
     let listener = TcpListener::bind((cli.host.as_str(), cli.port))
         .await
