@@ -9,7 +9,7 @@ use crate::{
     backend::{Reply, Request, Task},
     format,
     model::{KeyEntry, number},
-    payload::{self, PayloadEditor, PayloadView, encode_base64},
+    payload::{PayloadEditor, PayloadView, encode_base64},
     services::{Act, Cx, path},
     theme::Palette,
     widgets::{
@@ -22,8 +22,8 @@ use crate::{
 };
 
 const COLUMNS: [Column; 5] = [
-    Column::flex("key", "Clé", 140.0, 1.2),
-    Column::flex("value", "Valeur", 140.0, 2.0).drop(1),
+    Column::flex("key", "Clé", 140.0, 1.0),
+    Column::fixed("state", "État", 92.0).drop(1),
     Column::fixed("revision", "Révision", 80.0).right().drop(3),
     Column::fixed("time", "Modifiée", 124.0).right().drop(2),
     Column::fixed("actions", "", 40.0).right().unsorted(),
@@ -160,7 +160,7 @@ impl Keys {
                 sort_key: Some(&|row, column| {
                     let entry = &entries[row];
                     match column {
-                        "value" => SortKey::text(&payload::preview(&entry.bytes)),
+                        "state" => SortKey::count(entry.deleted.into()),
                         "revision" => SortKey::count(entry.revision),
                         "time" => SortKey::text(&entry.time),
                         _ => SortKey::text(&entry.key),
@@ -175,10 +175,10 @@ impl Keys {
                 match column {
                     "key" if entry.deleted => faded(ui, &entry.key),
                     "key" => table::text(ui, &entry.key),
-                    "value" if entry.deleted => {
+                    "state" if entry.deleted => {
                         widgets::badge(ui, if entry.purged { "purgée" } else { "supprimée" }, Palette::of(ui).danger);
                     }
-                    "value" => table::code(ui, payload::preview(&entry.bytes)),
+                    "state" => {}
                     "revision" => faded(ui, entry.revision.to_string()),
                     "time" => faded(ui, format::ago(&entry.time)),
                     _ => {

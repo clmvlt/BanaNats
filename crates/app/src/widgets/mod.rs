@@ -120,11 +120,13 @@ pub fn value(ui: &mut Ui, text: impl Into<String>) -> Response {
 }
 
 pub fn badge(ui: &mut Ui, text: &str, color: Color32) -> Response {
-    let frame = Frame::new()
-        .fill(color.gamma_multiply(0.14))
-        .corner_radius(5)
-        .inner_margin(Margin::symmetric(6, 2));
-    frame.show(ui, |ui| ui.label(RichText::new(text).small().color(color))).response
+    let font = egui::TextStyle::Small.resolve(ui.style());
+    let galley = ui.painter().layout_no_wrap(text.to_owned(), font, color);
+    let (rect, response) = ui.allocate_exact_size(galley.size() + vec2(12.0, 5.0), Sense::hover());
+    ui.painter().rect_filled(rect, 5.0, color.gamma_multiply(0.14));
+    ui.painter().galley(rect.center() - galley.size() / 2.0, galley, color);
+    response.widget_info(|| WidgetInfo::labeled(Role::Label, true, text));
+    response
 }
 
 /// La barre du haut d'une vue : un titre à gauche, des actions à droite.

@@ -219,7 +219,7 @@ impl ConfigForm {
                     self.line(ui, columns, &std::mem::take(&mut waiting));
                 }
                 if wide {
-                    self.field(ui, field);
+                    self.field(ui, field, 0.0);
                 }
             }
             self.line(ui, columns, &waiting);
@@ -229,12 +229,17 @@ impl ConfigForm {
     fn line(&mut self, ui: &mut Ui, columns: usize, fields: &[&'static Field]) {
         match fields {
             [] => {}
-            _ if columns == 1 => fields.iter().for_each(|field| self.field(ui, field)),
-            _ => ui.columns(columns, |uis| {
-                for (ui, field) in uis.iter_mut().zip(fields) {
-                    self.field(ui, field);
-                }
-            }),
+            _ if columns == 1 => fields.iter().for_each(|field| self.field(ui, field, 0.0)),
+            _ => {
+                // un interrupteur s'aligne sur la saisie voisine, pas sur son nom
+                let only_switches = fields.iter().all(|field| matches!(field.kind, Kind::Switch));
+                let top = if only_switches { 0.0 } else { 20.0 };
+                ui.columns(columns, |uis| {
+                    for (ui, field) in uis.iter_mut().zip(fields) {
+                        self.field(ui, field, top);
+                    }
+                });
+            }
         }
     }
 
@@ -260,12 +265,12 @@ impl ConfigForm {
         }
     }
 
-    fn field(&mut self, ui: &mut Ui, field: &'static Field) {
+    fn field(&mut self, ui: &mut Ui, field: &'static Field, top: f32) {
         let enabled = self.creating || !field.create_only;
         let current = self.value.get(field.key).cloned().unwrap_or(Value::Null);
         if let Kind::Switch = field.kind {
             ui.vertical(|ui| {
-                ui.add_space(20.0);
+                ui.add_space(top);
                 let mut on = current == true;
                 if input::switch_if(ui, enabled, &mut on, field.label) {
                     self.set(field.key, Some(on.into()));
@@ -281,7 +286,9 @@ impl ConfigForm {
         let help = if enabled { field.help } else { "Fixé à la création" };
         let mut changed = None;
         input::field(ui, field.label, help, |ui| {
-            ui.add_enabled_ui(enabled, |ui| changed = edit(ui, field, &current, &mut draft));
+            ui.push_id(field.key, |ui| {
+                ui.add_enabled_ui(enabled, |ui| changed = edit(ui, field, &current, &mut draft));
+            });
             if !draft.error.is_empty() {
                 let color = Palette::of(ui).danger;
                 ui.add(Label::new(RichText::new(&draft.error).small().color(color)).wrap());
@@ -330,6 +337,7 @@ impl Draft {
             Kind::Pairs => {
                 let pairs = value.as_object().into_iter().flatten();
                 draft.pairs = pairs
+                    .filter(|(key, _)| !is_reserved(key))
                     .map(|(key, value)| (key.clone(), value.as_str().map_or_else(|| value.to_string(), str::to_owned)))
                     .collect();
             }
@@ -337,6 +345,15 @@ impl Draft {
         }
         draft
     }
+}
+
+/// Métadonnées que le serveur tient lui-même : elles sont gardées sans être montrées.
+fn is_reserved(key: &str) -> bool {
+    key.starts_with("_nats.")
+}
+
+fn copy((key, value): (&String, &Value)) -> (String, Value) {
+    (key.clone(), value.clone())
 }
 
 /// La plus grande unité qui tombe juste.
@@ -445,7 +462,9 @@ fn edit(ui: &mut Ui, field: &Field, current: &Value, draft: &mut Draft) -> Optio
             }
             (before != draft.pairs).then(|| {
                 let named = draft.pairs.iter().filter(|(key, _)| !key.is_empty());
-                let pairs: Map<String, Value> = named.map(|(key, value)| (key.clone(), value.clone().into())).collect();
+                let mut pairs: Map<String, Value> =
+                    current.as_object().into_iter().flatten().filter(|(key, _)| is_reserved(key)).map(copy).collect();
+                pairs.extend(named.map(|(key, value)| (key.clone(), value.clone().into())));
                 (!pairs.is_empty()).then(|| pairs.into())
             })
         }
@@ -461,9 +480,9 @@ fn amount_field(
 ) -> Option<Option<Value>> {
     let changed = ui
         .horizontal(|ui| {
-            let width = ui.available_width() - 72.0;
+            let width = ui.available_width() - 92.0;
             let typed = ui.add(input::text(&mut draft.text, hint).desired_width(width)).changed();
-            input::select(ui, "unité", &mut draft.unit, units, 62.0) | typed
+            input::select(ui, "unité", &mut draft.unit, units, 82.0) | typed
         })
         .inner;
     changed.then(|| {

@@ -127,13 +127,16 @@ pub struct TableOutput {
     pub near_end: bool,
 }
 
+/// Donne la clé de tri d'une ligne pour une colonne.
+type SortBy<'a> = &'a dyn Fn(usize, &str) -> SortKey;
+
 pub struct Table<'a, K> {
     /// Nom sous lequel le tri est retenu.
     pub name: &'a str,
     pub columns: &'a [Column],
     pub len: usize,
     pub key: &'a dyn Fn(usize) -> K,
-    pub sort_key: Option<&'a dyn Fn(usize, &str) -> SortKey>,
+    pub sort_key: Option<SortBy<'a>>,
     pub filter: Option<&'a dyn Fn(usize) -> bool>,
     /// Change quand les lignes ou le filtre changent.
     pub stamp: (u64, String),
@@ -154,6 +157,7 @@ impl<K: Clone + Eq + Hash + Debug> Table<'_, K> {
         let width = ui.available_width();
         let columns = self.layout(width - if self.checkable { CHECK } else { 0.0 });
         let focus = ui.interact(ui.available_rect_before_wrap(), id, Sense::focusable_noninteractive());
+        let spacing = std::mem::take(&mut ui.spacing_mut().item_spacing.y);
         self.head(ui, cx, state, &columns);
 
         let page = ((ui.available_height() / ROW) as usize).max(1);
@@ -187,6 +191,7 @@ impl<K: Clone + Eq + Hash + Debug> Table<'_, K> {
                 self.row(ui, id, state, &columns, (position, row, rect), &mut output, &mut cell);
             }
         });
+        ui.spacing_mut().item_spacing.y = spacing;
         state.offset = scrolled.state.unclamped_offset().y;
         if output.clicked.is_some() {
             ui.memory_mut(|memory| memory.request_focus(id));

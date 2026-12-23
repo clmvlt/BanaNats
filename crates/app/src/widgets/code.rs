@@ -98,8 +98,7 @@ fn short(ui: &mut Ui, id: &str, text: &str, language: Language) {
             .id_salt(id)
             .font(TextStyle::Monospace)
             .desired_width(f32::INFINITY)
-            .frame(egui::Frame::NONE)
-            .margin(vec2(10.0, 8.0))
+            .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(10, 8)))
             .layouter(&mut layouter);
         ui.add(edit);
     });

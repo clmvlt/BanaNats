@@ -71,7 +71,10 @@ pub fn date(text: &str) -> String {
 }
 
 pub fn precise_date(text: &str) -> String {
-    let show = |date: DateTime<Utc>| date.with_timezone(&Local).format("%d/%m/%Y %H:%M:%S%.3f").to_string();
+    let show = |date: DateTime<Utc>| {
+        let precision = if date.timestamp_subsec_nanos() == 0 { "" } else { "%.3f" };
+        date.with_timezone(&Local).format(&format!("%d/%m/%Y %H:%M:%S{precision}")).to_string()
+    };
     parse(text).map_or_else(|| "—".into(), show)
 }
 

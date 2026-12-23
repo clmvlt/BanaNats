@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use eframe::egui::{Label, RichText, ScrollArea, Ui};
+use eframe::egui::{Label, RichText, Ui};
 use serde_json::{Value, json};
 
 use super::View;
@@ -116,7 +116,9 @@ impl MessageForm {
             }
         });
         if !problem.is_empty() && !subject.is_empty() {
-            let color = Palette::of(ui).danger;
+            // un sujet proposé à compléter n'est pas encore une erreur
+            let palette = Palette::of(ui);
+            let color = if subject.ends_with('.') { palette.muted } else { palette.danger };
             ui.add(Label::new(RichText::new(problem).small().color(color)).wrap());
         }
         if let Some(reply) = &self.reply {
@@ -147,6 +149,11 @@ fn subject_problem(subject: &str) -> Option<String> {
     if subject.contains(['*', '>']) {
         return Some("On envoie sur un sujet précis : « * » et « > » servent seulement à écouter.".into());
     }
+    if let Some(start) = subject.strip_suffix('.')
+        && !start.split('.').any(str::is_empty)
+    {
+        return Some("Complétez le sujet après le dernier point.".into());
+    }
     let hollow = subject.split('.').any(str::is_empty);
     hollow.then(|| "Le sujet a un segment vide : vérifiez les points.".into())
 }
@@ -176,13 +183,10 @@ impl View for PublishView {
     fn ui(&mut self, ui: &mut Ui, cx: &Cx) {
         cx.live.status(&self.connection);
         let form = self.form.get_or_insert_with(|| MessageForm::new(cx, &self.connection, String::new()));
-        ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-            widgets::page(ui, |ui| {
-                ui.set_max_width(820.0);
-                widgets::title(ui, "Envoyer un message");
-                ui.add_space(6.0);
-                form.ui(ui, cx, true);
-            });
+        widgets::scroll_page(ui, 820.0, |ui| {
+            widgets::title(ui, "Envoyer un message");
+            ui.add_space(6.0);
+            form.ui(ui, cx, true);
         });
     }
 }

@@ -42,7 +42,7 @@ const COLUMNS: [Column; 6] = [
     Column::flex("subject", "Sujet", 130.0, 1.2),
     Column::flex("preview", "Contenu", 140.0, 2.4).drop(1),
     Column::fixed("size", "Taille", 78.0).right().drop(3),
-    Column::fixed("time", "Date", 146.0).right().drop(2),
+    Column::fixed("time", "Date", 168.0).right().drop(2),
     Column::fixed("actions", "", 40.0).right(),
 ];
 
@@ -206,20 +206,8 @@ impl Messages {
             match reply {
                 Ok(found) => {
                     self.error = None;
-                    let last = self.rows.last().map(|message| message.seq);
-                    let ahead = |message: &Message| match last {
-                        Some(last) if self.start == Some(Start::Latest) => message.seq < last,
-                        Some(last) => message.seq > last,
-                        None => true,
-                    };
-                    let fresh: Vec<_> = found.into_iter().filter(ahead).map(Arc::new).collect();
-                    let reached_first = self.newest_first() && fresh.last().is_some_and(|message| message.seq <= 1);
-                    self.complete = fresh.is_empty() || reached_first;
                     self.live_after = now + LIVE_SECONDS;
-                    if !fresh.is_empty() {
-                        self.rows.extend(fresh);
-                        self.stamp += 1;
-                    }
+                    self.append(found);
                 }
                 Err(error) => {
                     self.error = Some(error);
@@ -236,26 +224,49 @@ impl Messages {
         }
     }
 
+    /// Ajoute une page à la suite de ce qui est déjà lu. Le moteur rend toujours les
+    /// messages dans l'ordre du stream.
+    fn append(&mut self, mut found: Vec<Message>) {
+        let newest_first = self.newest_first();
+        if newest_first {
+            found.reverse();
+        }
+        let last = self.rows.last().map(|message| message.seq);
+        let ahead = |message: &Message| match last {
+            Some(last) if newest_first => message.seq < last,
+            Some(last) => message.seq > last,
+            None => true,
+        };
+        let before = self.rows.len();
+        self.rows.extend(found.into_iter().filter(ahead).map(Arc::new));
+        let reached_first = newest_first && self.rows.last().is_some_and(|message| message.seq <= 1);
+        self.complete = self.rows.len() == before || reached_first;
+        self.stamp += 1;
+    }
+
+    /// Ajoute en haut les messages qui viennent d'arriver.
     fn arrivals(&mut self, found: Vec<Message>) {
         let newest = self.rows.first().map_or(0, |message| message.seq);
+        if found.is_empty() {
+            return;
+        }
         if self.rows.is_empty() {
-            self.rows = found.into_iter().map(Arc::new).collect();
-        } else {
-            if found.len() >= LIVE_BURST {
-                return self.reload();
-            }
-            let mut fresh: Vec<_> = found.into_iter().filter(|message| message.seq > newest).map(Arc::new).collect();
-            if fresh.is_empty() {
-                return;
-            }
-            // ce que l'on est en train de lire ne doit pas bouger
-            self.table.shift(fresh.len() as isize);
-            fresh.reverse();
-            self.rows.splice(0..0, fresh);
-            if self.rows.len() > MAX_ROWS && self.table.at_top() {
-                self.rows.truncate(MAX_ROWS);
-                self.complete = false;
-            }
+            return self.append(found);
+        }
+        if found.len() >= LIVE_BURST {
+            return self.reload();
+        }
+        let mut fresh: Vec<_> = found.into_iter().filter(|message| message.seq > newest).map(Arc::new).collect();
+        if fresh.is_empty() {
+            return;
+        }
+        // ce que l'on est en train de lire ne doit pas bouger
+        self.table.shift(fresh.len() as isize);
+        fresh.reverse();
+        self.rows.splice(0..0, fresh);
+        if self.rows.len() > MAX_ROWS && self.table.at_top() {
+            self.rows.truncate(MAX_ROWS);
+            self.complete = false;
         }
         self.stamp += 1;
     }
@@ -363,7 +374,7 @@ impl Messages {
     fn toolbar(&mut self, ui: &mut Ui, cx: &Cx, info: &Value) -> Option<Side> {
         let mut next = None;
         ui.horizontal_wrapped(|ui| {
-            let filter = input::search(ui, &mut self.filter, "Filtrer par sujet, par exemple recolte.*", 230.0);
+            let filter = input::search(ui, &mut self.filter, "Filtrer par sujet", 220.0);
             if filter.changed() || self.filter != self.filter_applied {
                 let since = *self.filter_changed.get_or_insert_with(|| cx.now());
                 let since = if filter.changed() { cx.now() } else { since };
@@ -704,13 +715,31 @@ mod tests {
         serde_json::from_value(json!({ "subject": "a", "seq_num": seq })).unwrap()
     }
 
+    fn seqs(messages: &Messages) -> Vec<u64> {
+        messages.rows.iter().map(|message| message.seq).collect()
+    }
+
+    #[test]
+    fn reading_forward_follows_the_stream() {
+        let mut messages = Messages::new("c", "s");
+        messages.start = Some(Start::Sequence(4));
+        messages.append(vec![message(4), message(5)]);
+        messages.append(vec![message(5), message(6)]);
+        assert_eq!(seqs(&messages), [4, 5, 6]);
+        messages.append(Vec::new());
+        assert!(messages.complete);
+    }
+
     #[test]
     fn arrivals_go_on_top_without_doubles() {
         let mut messages = Messages::new("c", "s");
         messages.start = Some(Start::Latest);
-        messages.rows = [3, 2, 1].map(|seq| Arc::new(message(seq))).to_vec();
+        messages.append(vec![message(2), message(3)]);
         messages.arrivals(vec![message(3), message(4), message(5)]);
-        assert_eq!(messages.rows.iter().map(|message| message.seq).collect::<Vec<_>>(), [5, 4, 3, 2, 1]);
+        assert!(!messages.complete);
+        messages.append(vec![message(1), message(2)]);
+        assert_eq!(seqs(&messages), [5, 4, 3, 2, 1]);
+        assert!(messages.complete);
         messages.arrivals((6..6 + LIVE_BURST as u64).map(message).collect());
         assert!(messages.rows.is_empty(), "une longue rafale relance la lecture");
     }

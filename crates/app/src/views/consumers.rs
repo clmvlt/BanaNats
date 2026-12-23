@@ -100,7 +100,7 @@ impl Consumers {
             creating.is_some() || current.is_some(),
             |ui| {
                 ui.horizontal_wrapped(|ui| {
-                    input::search(ui, search, "Rechercher un consommateur", 230.0);
+                    input::search(ui, search, "Rechercher", 170.0);
                     start = button(ui, Look::Primary, icon::PLUS, "Nouveau consommateur").clicked();
                     if icon_button(ui, icon::ARROW_CLOCKWISE, "Actualiser").clicked() {
                         cx.cache.refresh(&root);
