@@ -1,0 +1,53 @@
+[package]
+name = "bananats"
+description = "Client natif pour NATS et JetStream"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "bananats_app"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "bananats"
+path = "src/main.rs"
+
+[dependencies]
+bananats-codec.workspace = true
+base64.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde", "wasmbind"] }
+eframe = { version = "0.38", default-features = false }
+egui-phosphor = "0.15"
+egui_tiles = { version = "0.19", features = ["serde"] }
+percent-encoding = "2"
+rfd = "0.18"
+serde.workspace = true
+serde_json.workspace = true
+similar = "2"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+anyhow = "1"
+axum = { version = "0.8", default-features = false }
+bananats-server.workspace = true
+clap = { version = "4", features = ["derive", "string"] }
+eframe = { version = "0.38", default-features = false, features = ["wgpu", "wayland", "x11", "clipboard", "links", "accesskit", "system_fonts"] }
+tokio = { version = "1", features = ["rt-multi-thread", "fs", "io-util", "time"] }
+tokio-util = { version = "0.7", features = ["io"] }
+tower = { version = "0.5", features = ["util"] }
+tracing = "0.1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["glow", "links"] }
+gloo-net = "0.6"
+gloo-timers = { version = "0.3", features = ["futures"] }
+futures-util = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Document", "Element", "File", "FormData", "HtmlAnchorElement", "HtmlCanvasElement", "Location", "Storage", "Window"] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[dev-dependencies]
+egui_kittest = "0.38"

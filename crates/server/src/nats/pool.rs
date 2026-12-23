@@ -1,6 +1,6 @@
 //! Un lien NATS partagé par connexion enregistrée, ouvert à la première demande.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{collections::HashMap, fmt, sync::Arc};
 
 use async_nats::Client;
 use tokio::sync::{Mutex, watch};
@@ -21,6 +21,15 @@ type Slot = Arc<watch::Sender<Option<Arc<Link>>>>;
 pub enum PoolError {
     Unknown,
     Broken(String),
+}
+
+impl fmt::Display for PoolError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Unknown => f.write_str("connexion inconnue"),
+            Self::Broken(reason) => f.write_str(reason),
+        }
+    }
 }
 
 impl Pool {
@@ -85,6 +94,15 @@ impl Pool {
 pub enum ClientError {
     Unknown,
     Nats(NatsError),
+}
+
+impl fmt::Display for ClientError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Unknown => f.write_str("connexion inconnue"),
+            Self::Nats(error) => error.fmt(f),
+        }
+    }
 }
 
 fn new_slot() -> Slot {

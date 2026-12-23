@@ -498,10 +498,12 @@ impl<'a> Checker<'a> {
             let fits = |value| self.choice(choice, value, scope, depth + 1);
             match items.get(start) {
                 Some(value) if self.within(format!("[{start}]"), || fits(value)) => {
-                    drop(ends.insert(start + 1))
+                    ends.insert(start + 1);
                 }
                 Some(_) => {}
-                None => drop(self.within(format!("[{start}]"), || self.fail(|| "élément manquant".into()))),
+                None => {
+                    self.within(format!("[{start}]"), || self.fail(|| "élément manquant".into()));
+                }
             }
         }
         ends
