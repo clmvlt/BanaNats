@@ -1,0 +1,8 @@
+; Relevé d'un capteur de mûrisserie, publié par exemple sur capteurs.chambre1
+
+capteur = {
+  nom: tstr,            ; emplacement du capteur
+  degres: -40.0..80.0,  ; température en °C
+  humidite: 0..100,     ; en pourcentage
+  ? alerte: bool,       ; vrai si la chambre sort de sa plage
+}

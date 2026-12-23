@@ -1,0 +1,23 @@
+; Commande passée à la mûrisserie, publiée par exemple sur commandes.nouvelle
+
+commande = {
+  id: uuid,                                    ; identifiant de la commande
+  date: tdate,                                 ; moment de la commande
+  etat: "recue" / "preparee" / "livree",
+  lignes: [+ ligne],                           ; au moins une ligne
+  ? commentaire: tstr .size (0..200),          ; visible par le client
+  ? relevés: { * int => float },               ; température par heure
+}
+
+ligne = {
+  code: tstr .regexp "[A-Z]{2}-[0-9]{3}",      ; variété et calibre
+  caisses: 1..50,
+  prix: montant,
+}
+
+montant = {
+  devise: "EUR" / "USD" / "XOF",
+  centimes: uint,                              ; 4,20 € s'écrit 420
+}
+
+uuid = #6.37(bstr .size 16)

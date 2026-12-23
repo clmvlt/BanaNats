@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = ["crates/codec", "crates/server"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Unlicense"
+repository = "https://github.com/clmvlt/BanaNats"
+authors = ["BanaNats"]
+
+[workspace.dependencies]
+bananats-codec = { path = "crates/codec" }
+bananats-server = { path = "crates/server" }
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = "1"
+
+[profile.release]
+strip = true
+
+# interface WebAssembly : le poids du fichier compte plus que la vitesse
+[profile.wasm]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"

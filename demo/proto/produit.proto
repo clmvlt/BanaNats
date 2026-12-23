@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package verger;
+
+import "google/protobuf/timestamp.proto";
+
+// Un produit du catalogue.
+message Produit {
+  int64 id = 1;
+  string nom = 2;
+  double prix_kilo = 3;
+  repeated string etiquettes = 4;
+  Origine origine = 5;
+}
+
+message Origine {
+  string pays = 1;
+  string producteur = 2;
+}
+
+// Ce qui arrive à un lot entre la récolte et la vente.
+message EvenementLot {
+  enum Etape {
+    ETAPE_INCONNUE = 0;
+    ETAPE_RECOLTE = 1;
+    ETAPE_TRANSPORT = 2;
+    ETAPE_MURISSERIE = 3;
+    ETAPE_VENTE = 4;
+  }
+
+  string lot = 1;
+  Etape etape = 2;
+  Produit produit = 3;
+  google.protobuf.Timestamp date = 4;
+  map<string, string> mesures = 5;
+}
