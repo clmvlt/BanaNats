@@ -43,9 +43,9 @@ async fn stream_life_cycle() {
     let config =
         json!({ "name": "S", "storage": "memory", "subjects": ["a", "b.>", "c"], "metadata": { "k": "v" } });
     assert_eq!(bench.ok("POST ~/stream/S", config).await["config"]["metadata"]["k"], "v");
-    bench.publish("a", "1").await;
-    bench.publish("b.x", "2").await;
-    bench.publish("b.x", "3").await;
+    bench.store("a", "1").await;
+    bench.store("b.x", "2").await;
+    bench.store("b.x", "3").await;
     assert_eq!(bench.get("~/stream/S").await["state"]["subjects"], json!({ "a": 1, "b.x": 2 }));
 
     assert_eq!(bench.status("POST ~/stream", json!({ "name": "a.b" })).await, 422);
@@ -65,7 +65,7 @@ async fn messages_are_read_around_deleted_ones() {
     bench.ok("POST ~/stream", json!({ "name": "S", "storage": "memory", "subjects": ["a", "b"] })).await;
     assert!(numbers(&bench, "").await.is_empty());
     for i in 1..=15 {
-        bench.publish(if i % 5 == 0 { "b" } else { "a" }, &i.to_string()).await;
+        bench.store(if i % 5 == 0 { "b" } else { "a" }, &i.to_string()).await;
     }
     for seq in [1, 2, 5, 7, 8, 9, 11, 12] {
         bench.ok(&format!("DELETE ~/stream/S/messages/{seq}"), Value::Null).await;
@@ -93,11 +93,12 @@ async fn sparse_and_dense_streams_are_read_backwards() {
     let bench = Bench::new().await;
     bench.ok("POST ~/stream", json!({ "name": "S", "storage": "memory", "subjects": ["a", "rare"] })).await;
     let client = async_nats::connect(format!("127.0.0.1:{}", bench.nats.port)).await.unwrap();
-    for i in 1..=3000 {
+    for i in 1..3000 {
         let subject = if [10, 1500, 1501].contains(&i) { "rare" } else { "a" };
         client.publish(subject, "x".into()).await.unwrap();
     }
-    client.flush().await.unwrap();
+    // l'accusé de réception du dernier vaut pour tous les précédents
+    client.request("a", "x".into()).await.unwrap();
     assert_eq!(numbers(&bench, "subjects=rare&interval=-10").await, [10, 1500, 1501]);
     assert_eq!(numbers(&bench, "subjects=rare&interval=-1").await, [1501]);
     assert_eq!(numbers(&bench, "subjects=rare&interval=5").await, [10, 1500, 1501]);
@@ -110,7 +111,7 @@ async fn reading_leaves_a_work_queue_untouched() {
     let bench = Bench::new().await;
     let config = json!({ "name": "S", "subjects": ["job"], "retention": "workqueue" });
     bench.ok("POST ~/stream", config).await;
-    bench.publish("job", "1").await;
+    bench.store("job", "1").await;
     assert_eq!(numbers(&bench, "").await, [1]);
     assert_eq!(bench.get("~/stream/S").await["state"]["messages"], 1);
 }
@@ -120,7 +121,7 @@ async fn deleting_messages_reports_each_failure() {
     let bench = Bench::new().await;
     bench.ok("POST ~/stream", json!({ "name": "S", "subjects": ["a"] })).await;
     for i in 0..4 {
-        bench.publish("a", &i.to_string()).await;
+        bench.store("a", &i.to_string()).await;
     }
     let result = bench.ok("POST ~/stream/S/messages/delete", json!({ "seqs": [1, 2, 99] })).await;
     assert_eq!(result["deleted"], json!([1, 2]));
@@ -139,7 +140,7 @@ async fn purges_remove_only_what_was_asked() {
     let bench = Bench::new().await;
     bench.ok("POST ~/stream", json!({ "name": "S", "subjects": ["a", "b"] })).await;
     for i in 1..=10 {
-        bench.publish(if i <= 8 { "a" } else { "b" }, "x").await;
+        bench.store(if i <= 8 { "a" } else { "b" }, "x").await;
     }
     bench.ok("POST ~/stream/S/purge", json!({ "subject": "b" })).await;
     assert_eq!(numbers(&bench, "").await.last(), Some(&8));
@@ -295,7 +296,10 @@ async fn requests_wait_for_a_reply() {
     let client = async_nats::connect(format!("127.0.0.1:{}", bench.nats.port)).await.unwrap();
     let mut echo = client.subscribe("echo").await.unwrap();
     let _silent = client.subscribe("muet").await.unwrap();
-    client.flush().await.unwrap();
+    // le serveur traite dans l'ordre : ce message reçu, il connaît les deux abonnements
+    let mut ready = client.subscribe("prêt").await.unwrap();
+    client.publish("prêt", "".into()).await.unwrap();
+    ready.next().await.unwrap();
     let responder = client.clone();
     tokio::spawn(async move {
         while let Some(message) = echo.next().await {

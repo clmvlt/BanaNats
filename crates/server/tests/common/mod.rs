@@ -3,8 +3,7 @@
 #![allow(dead_code)]
 
 use std::{
-    net::TcpListener,
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     time::Duration,
 };
@@ -29,24 +28,30 @@ impl Drop for Nats {
     }
 }
 
-pub fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+/// Les ports que le serveur s'est attribués, une fois qu'il est prêt.
+fn assigned_ports(dir: &Path) -> Option<(u16, u16)> {
+    let mut files = std::fs::read_dir(dir).ok()?.flatten().map(|entry| entry.path());
+    let file = files.find(|path| path.extension().is_some_and(|extension| extension == "ports"))?;
+    let ports: Value = serde_json::from_slice(&std::fs::read(file).ok()?).ok()?;
+    let port = |kind: &str| ports[kind][0].as_str()?.rsplit(':').next()?.parse().ok();
+    Some((port("nats")?, port("monitoring")?))
 }
 
 /// `extra` complète la configuration (TLS, comptes…). Le binaire vient de
 /// `NATS_SERVER`, ou du `PATH`.
 pub fn start_nats(extra: &str) -> Nats {
     let dir = tempfile::tempdir().unwrap();
-    let (port, monitoring) = (free_port(), free_port());
-    let store = dir.path().join("jetstream").display().to_string().replace('\\', "/");
+    let place = |name: &str| dir.path().join(name).display().to_string().replace('\\', "/");
+    let (store, ports) = (place("jetstream"), place(""));
     let config = dir.path().join("nats.conf");
     std::fs::write(
         &config,
         format!(
             r#"
             host: 127.0.0.1
-            port: {port}
-            http: "127.0.0.1:{monitoring}"
+            port: -1
+            http: "127.0.0.1:-1"
+            ports_file_dir: "{ports}"
             jetstream {{ store_dir: "{store}" }}
             system_account: SYS
             no_auth_user: app
@@ -69,9 +74,10 @@ pub fn start_nats(extra: &str) -> Nats {
         .unwrap_or_else(|error| {
             panic!("{binary} introuvable ({error}) : installez nats-server ou définissez NATS_SERVER")
         });
-    let nats = Nats { process, port, monitoring, _dir: dir };
-    for _ in 0..100 {
-        if std::net::TcpStream::connect(("127.0.0.1", port)).is_ok() {
+    let mut nats = Nats { process, port: 0, monitoring: 0, _dir: dir };
+    for _ in 0..200 {
+        if let Some((port, monitoring)) = assigned_ports(nats._dir.path()) {
+            (nats.port, nats.monitoring) = (port, monitoring);
             return nats;
         }
         std::thread::sleep(Duration::from_millis(50));
@@ -141,6 +147,16 @@ impl Bench {
     pub async fn publish(&self, subject: &str, payload: &str) {
         let body = json!({ "subject": subject, "payload": base64(payload) });
         self.ok("POST ~/messages/publish", body).await;
+    }
+
+    /// Publie et attend que le stream ait enregistré le message.
+    pub async fn store(&self, subject: &str, payload: &str) {
+        self.store_raw(subject, &base64(payload)).await;
+    }
+
+    pub async fn store_raw(&self, subject: &str, payload: &str) {
+        let receipt = self.ok("POST ~/request", json!({ "subject": subject, "payload": payload })).await;
+        assert!(receipt["payload"].is_string(), "{receipt}");
     }
 }
 

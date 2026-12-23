@@ -175,7 +175,7 @@ impl Session {
             });
             self.subscriptions.push(task);
         }
-        // la demande doit être en place côté serveur avant de répondre à la suivante
+        // les abonnements partent avant la réponse à la demande suivante
         let _ = client.flush().await;
     }
 

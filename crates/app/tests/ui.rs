@@ -134,11 +134,6 @@ fn stream(name: &str, subject: &str) -> Value {
     json!({ "name": name, "subjects": [subject], "storage": "memory" })
 }
 
-fn message(subject: &str, text: &str) -> Value {
-    let payload = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, text);
-    json!({ "subject": subject, "payload": payload })
-}
-
 #[test]
 fn from_the_first_connection_to_the_first_message() {
     let runtime = runtime();
@@ -180,7 +175,7 @@ fn the_newest_messages_come_first_and_new_ones_arrive_by_themselves() {
     runtime.block_on(async {
         bench.ok("POST ~/stream", stream("S", "s.*")).await;
         for i in 1..=230 {
-            bench.ok("POST ~/messages/publish", message(&format!("s.m{i}"), &format!("contenu {i}"))).await;
+            bench.store(&format!("s.m{i}"), &format!("contenu {i}")).await;
         }
     });
     desk.go(TabKind::Stream, &bench.id, "S");
@@ -196,7 +191,7 @@ fn the_newest_messages_come_first_and_new_ones_arrive_by_themselves() {
     };
     assert_eq!(top(&desk)[..3], ["contenu 230", "contenu 229", "contenu 228"]);
 
-    runtime.block_on(bench.ok("POST ~/messages/publish", message("s.m231", "contenu 231")));
+    runtime.block_on(bench.publish("s.m231", "contenu 231"));
     desk.see("contenu 231");
     assert_eq!(top(&desk)[..2], ["contenu 231", "contenu 230"]);
 
@@ -219,7 +214,7 @@ fn two_messages_are_compared_and_deleted_together() {
     runtime.block_on(async {
         bench.ok("POST ~/stream", stream("S", "s")).await;
         for text in [r#"{"a":1,"b":2}"#, r#"{"a":1,"b":3}"#, "gardé"] {
-            bench.ok("POST ~/messages/publish", message("s", text)).await;
+            bench.store("s", text).await;
         }
     });
     desk.go(TabKind::Stream, &bench.id, "S");
@@ -268,7 +263,7 @@ fn a_partial_purge_only_removes_the_last_messages() {
     runtime.block_on(async {
         bench.ok("POST ~/stream", stream("S", "s")).await;
         for i in 1..=5 {
-            bench.ok("POST ~/messages/publish", message("s", &format!("contenu {i}"))).await;
+            bench.store("s", &format!("contenu {i}")).await;
         }
     });
     desk.go(TabKind::Stream, &bench.id, "S");
@@ -425,7 +420,7 @@ fn schemas_help_to_read_binary_messages() {
     let payload = "oWJpZAc=";
     runtime.block_on(async {
         bench.ok("POST ~/stream", stream("S", "s")).await;
-        bench.ok("POST ~/messages/publish", json!({ "subject": "s", "payload": payload })).await;
+        bench.store_raw("s", payload).await;
     });
     desk.go(TabKind::Stream, &bench.id, "S");
     desk.click("Ouvrir 1");

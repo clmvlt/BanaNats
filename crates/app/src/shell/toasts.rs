@@ -33,11 +33,10 @@ pub fn show(ctx: &egui::Context, cx: &Services) {
                 .inner_margin(Margin::symmetric(12, 8));
             frame.show(ui, |ui| {
                 ui.set_width(330.0);
-                ui.horizontal_top(|ui| {
-                    ui.add_space(1.0);
+                ui.horizontal(|ui| {
                     ui.label(RichText::new(symbol).size(17.0).color(color));
                     ui.vertical(|ui| {
-                        ui.set_width(250.0);
+                        ui.set_width(ui.available_width() - 36.0);
                         ui.add(Label::new(&toast.text).wrap());
                         if !toast.detail.is_empty() {
                             let detail = RichText::new(&toast.detail).small().color(palette.muted);

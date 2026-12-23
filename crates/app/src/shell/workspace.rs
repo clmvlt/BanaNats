@@ -25,6 +25,8 @@ pub struct Workspace {
     views: HashMap<Tab, Box<dyn View>>,
     /// Les onglets utilisés, le plus récent à la fin.
     recent: Vec<Tab>,
+    /// L'onglet que l'on glisse, gardé jusqu'à ce qu'il soit posé.
+    dragged: Option<TileId>,
     home: Box<dyn View>,
 }
 
@@ -44,9 +46,10 @@ impl Workspace {
         for id in doubles {
             tree.remove_recursively(id);
         }
+        flatten(&mut tree, None);
         cx.prefs.borrow_mut().layout = layout;
         let home = views::create(&Tab::alone(TabKind::Home));
-        Self { tree, views: HashMap::new(), recent: Vec::new(), home }
+        Self { tree, views: HashMap::new(), recent: Vec::new(), dragged: None, home }
     }
 
     /// L'onglet utilisé en dernier.
@@ -95,6 +98,7 @@ impl Workspace {
             splitting: None,
             changed: false,
         };
+        self.dragged = self.tree.dragged_id(ui.ctx()).or(self.dragged);
         self.tree.ui(&mut desk, ui);
         let (closing, splitting, changed) = (desk.closing, desk.splitting, desk.changed);
         for tab in closing {
@@ -103,8 +107,9 @@ impl Workspace {
         if let Some((zone, direction)) = splitting {
             self.split(zone, direction);
         }
-        let tree = &self.tree;
         if changed {
+            flatten(&mut self.tree, self.dragged.take());
+            let tree = &self.tree;
             self.views.retain(|tab, _| tree.tiles.find_pane(tab).is_some());
         }
         let layout = serde_json::to_value(&self.tree).unwrap_or_default();
@@ -202,6 +207,60 @@ impl Workspace {
             _ => self.tree.root = Some(pair),
         }
     }
+}
+
+/// Un onglet posé au bord d'une page ne coupe que cette page, à l'intérieur de sa zone.
+/// On coupe plutôt la zone entière, avec tous ses onglets, comme le fait `split`.
+fn flatten(tree: &mut Tree<Tab>, dropped: Option<TileId>) {
+    while let Some((zone, nested)) = nested_container(tree) {
+        let Some(Tile::Container(inner)) = tree.tiles.get(nested) else { return };
+        let inside = inner.children_vec();
+        let sideways = !matches!(inner, Container::Tabs(_));
+        // la page restée en place retrouve les autres onglets de sa zone
+        let kept = inside.iter().copied().find(|child| !contains(&tree.tiles, *child, dropped));
+        let rejoining = match kept.filter(|_| sideways) {
+            Some(kept) => match tree.tiles.get(kept) {
+                Some(Tile::Container(Container::Tabs(tabs))) => tabs.children.clone(),
+                _ => vec![kept],
+            },
+            None => inside.clone(),
+        };
+        let parent = tree.tiles.parent_of(zone);
+        if let Some(Tile::Container(Container::Tabs(tabs))) = tree.tiles.get_mut(zone) {
+            let place = tabs.children.iter().position(|child| *child == nested).unwrap_or_default();
+            tabs.active = rejoining.first().copied();
+            tabs.children.splice(place..=place, rejoining.iter().copied());
+        }
+        let Some(kept) = kept.filter(|_| sideways) else {
+            tree.tiles.remove(nested);
+            continue;
+        };
+        if let Some(Tile::Container(inner)) = tree.tiles.get_mut(nested) {
+            let _ = inner.replace_child(kept, zone);
+        }
+        if !rejoining.contains(&kept) {
+            tree.tiles.remove(kept);
+        }
+        match parent.and_then(|parent| tree.tiles.get_mut(parent)) {
+            Some(Tile::Container(parent)) => drop(parent.replace_child(zone, nested)),
+            _ => tree.root = Some(nested),
+        }
+    }
+}
+
+/// Une zone d'onglets dont un onglet est lui-même un ensemble de zones.
+fn nested_container(tree: &Tree<Tab>) -> Option<(TileId, TileId)> {
+    tree.tiles.iter().find_map(|(zone, tile)| {
+        let Tile::Container(Container::Tabs(tabs)) = tile else { return None };
+        let nested = |child: &&TileId| tree.tiles.get(**child).is_some_and(Tile::is_container);
+        tabs.children.iter().find(nested).map(|nested| (*zone, *nested))
+    })
+}
+
+fn contains(tiles: &Tiles<Tab>, root: TileId, wanted: Option<TileId>) -> bool {
+    wanted == Some(root)
+        || matches!(tiles.get(root), Some(Tile::Container(container))
+            if container.children().any(|child| contains(tiles, *child, wanted)))
 }
 
 /// Ce que l'espace de travail sait faire pendant qu'il se dessine.
@@ -398,5 +457,69 @@ impl Behavior<Tab> for Desk<'_> {
 
     fn drag_preview_stroke(&self, visuals: &Visuals) -> Stroke {
         Stroke::new(1.5, Palette::pick(visuals.dark_mode).accent)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// La disposition en toutes lettres : `[a b*]` pour une zone, `(… | …)` côte à côte.
+    fn drawn(tree: &Tree<Tab>, id: TileId) -> String {
+        let all = |children: Vec<TileId>| children.into_iter().map(|child| drawn(tree, child));
+        match tree.tiles.get(id).unwrap() {
+            Tile::Pane(tab) => tab.name.clone(),
+            Tile::Container(Container::Tabs(tabs)) => {
+                let mark = |child: &TileId| if tabs.active == Some(*child) { "*" } else { "" };
+                let shown = tabs.children.iter().map(|child| drawn(tree, *child) + mark(child));
+                format!("[{}]", shown.collect::<Vec<_>>().join(" "))
+            }
+            Tile::Container(other) => {
+                format!("({})", all(other.children_vec()).collect::<Vec<_>>().join(" | "))
+            }
+        }
+    }
+
+    fn pane(tiles: &mut Tiles<Tab>, name: &str) -> TileId {
+        tiles.insert_pane(Tab::new(TabKind::Stream, "c", name))
+    }
+
+    #[test]
+    fn a_tab_dropped_on_an_edge_splits_the_whole_zone() {
+        let mut tiles = Tiles::default();
+        let [a, b, c, d] = ["a", "b", "c", "d"].map(|name| pane(&mut tiles, name));
+        // d vient d'être posé sous b
+        let nested = tiles.insert_vertical_tile(vec![b, d]);
+        let zone = tiles.insert_tab_tile(vec![a, nested, c]);
+        let mut tree = Tree::new(Id::unique("essai"), zone, tiles);
+        flatten(&mut tree, Some(d));
+        assert_eq!(drawn(&tree, tree.root.unwrap()), "([a b* c] | d)");
+        flatten(&mut tree, None);
+        assert_eq!(drawn(&tree, tree.root.unwrap()), "([a b* c] | d)");
+    }
+
+    #[test]
+    fn neighbours_stay_where_they_are() {
+        let mut tiles = Tiles::default();
+        let [a, b, c, d] = ["a", "b", "c", "d"].map(|name| pane(&mut tiles, name));
+        // d vient d'être posé à gauche de b, dans la zone de droite
+        let nested = tiles.insert_horizontal_tile(vec![d, b]);
+        let left = tiles.insert_tab_tile(vec![a]);
+        let right = tiles.insert_tab_tile(vec![nested, c]);
+        let root = tiles.insert_vertical_tile(vec![left, right]);
+        let mut tree = Tree::new(Id::unique("essai"), root, tiles);
+        flatten(&mut tree, Some(d));
+        assert_eq!(drawn(&tree, root), "([a*] | (d | [b* c]))");
+    }
+
+    #[test]
+    fn a_zone_never_holds_another_one() {
+        let mut tiles = Tiles::default();
+        let [a, b, c] = ["a", "b", "c"].map(|name| pane(&mut tiles, name));
+        let nested = tiles.insert_tab_tile(vec![b, c]);
+        let zone = tiles.insert_tab_tile(vec![a, nested]);
+        let mut tree = Tree::new(Id::unique("essai"), zone, tiles);
+        flatten(&mut tree, None);
+        assert_eq!(drawn(&tree, zone), "[a b* c]");
     }
 }
