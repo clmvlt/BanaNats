@@ -1,0 +1,48 @@
+.shell { height: 100%; display: flex; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.workspace { flex: 1; min-height: 0; }
+.fill { height: 100%; }
+.zone { height: 100%; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.panes { flex: 1; min-height: 0; background: var(--bg); }
+.pane { height: 100%; overflow: hidden; }
+.crash { padding: 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+
+.sidebar { width: var(--side-width); flex-shrink: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 10px; background: var(--side-bg); color: var(--side-fg); }
+.brand { align-self: flex-start; margin: 2px 2px 10px; padding: 4px 6px; border: 0; background: none; color: inherit; cursor: pointer; border-radius: var(--radius); }
+.connections { flex: 1; min-height: 0; overflow: hidden auto; list-style: none; margin: 8px 0; padding: 8px 0; border-block: 1px solid var(--side-hover); scrollbar-color: var(--side-soft) transparent; scrollbar-width: thin; }
+.connection { display: flex; align-items: center; gap: 2px; }
+.nav { width: 100%; min-width: 0; height: 32px; flex-shrink: 0; display: flex; align-items: center; gap: 9px; padding: 0 10px; border: 0; border-radius: var(--radius); background: none; color: var(--side-soft); cursor: pointer; text-align: left; white-space: nowrap; }
+.nav svg { flex-shrink: 0; }
+.nav:hover, .gear:hover { background: var(--side-hover); color: var(--side-fg); }
+.sub { width: calc(100% - 14px); margin-left: 14px; }
+.connection .nav { flex: 1 1 0; width: auto; color: var(--side-fg); font-weight: 600; }
+.connectionName { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.current, .current:hover { background: var(--side-active); color: var(--side-active-fg); font-weight: 600; }
+.gear { width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: var(--radius); background: none; color: var(--side-soft); cursor: pointer; }
+.sidebar :focus-visible { outline-color: var(--side-fg); outline-offset: -2px; }
+.sidebar .current:focus-visible { outline-color: var(--side-active-fg); }
+.dot { width: 10px; height: 10px; flex-shrink: 0; border-radius: 50%; border: 2px solid #fff; background: #8f8570; }
+.dot[data-status='connected'] { background: #2fae66; }
+.dot[data-status='connecting'] { background: #e8720c; }
+.dot[data-status='disconnected'] { background: #2b2110; }
+
+.tabbar { display: flex; flex-shrink: 0; height: 38px; background: var(--bg-soft); border-bottom: 1px solid var(--border); }
+.tabbar:not(:has(.tab)) { display: none; }
+.tabList { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tab { display: flex; align-items: center; gap: 7px; flex-shrink: 0; max-width: 260px; padding: 0 6px 0 11px; border-right: 1px solid var(--border); border-top: 3px solid transparent; color: var(--fg-soft); white-space: nowrap; cursor: pointer; user-select: none; }
+.tab svg { flex-shrink: 0; }
+.tab span { overflow: hidden; text-overflow: ellipsis; }
+.tab small { max-width: 90px; overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+.tab:hover { background: var(--bg-hover); }
+.tab[aria-selected='true'] { background: var(--bg); color: var(--fg); border-top-color: var(--border-strong); }
+.tab.tabActive { border-top-color: var(--brand-line); }
+.tab:focus-visible, .tab :focus-visible { outline-offset: -2px; }
+.tabClose { width: 22px; height: 22px; padding: 0; display: grid; place-items: center; flex-shrink: 0; border: 0; border-radius: 4px; background: none; color: var(--fg-soft); cursor: pointer; }
+.tabClose:hover { outline: 1px solid var(--accent-text); background: var(--bg-active); color: var(--accent-text); }
+.zoneButtons { display: flex; align-items: center; flex-shrink: 0; gap: 2px; padding: 0 4px; }
+.zoneSeparator { background: var(--border-strong); transition: background .12s; }
+.zoneSeparator[aria-orientation='vertical'] { width: 5px; }
+.zoneSeparator[aria-orientation='horizontal'] { height: 5px; }
+.zoneSeparator:hover, .zoneSeparator[data-separator='active'], .zoneSeparator:focus-visible { background: var(--brand-line); outline: none; }
+.dropHere { background: var(--ring-brand); border: 2px solid var(--brand-line); border-radius: var(--radius); transition: inset .12s; }
+.dragged { padding: 6px 12px; border-radius: var(--radius); background: var(--bg); color: var(--fg); box-shadow: var(--shadow); }

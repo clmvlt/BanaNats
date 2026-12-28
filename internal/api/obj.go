@@ -1,0 +1,275 @@
+package api
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/nats-io/nats.go/jetstream"
+)
+
+const OBJ_STREAM_PREFIX = "OBJ_"
+
+type ObjStoreState struct {
+	Bucket       string                       `json:"bucket"`
+	Description  string                       `json:"description"`
+	TTL          time.Duration                `json:"ttl"`
+	StorageType  jetstream.StorageType        `json:"storage_type"`
+	Replicas     int                          `json:"replicas"`
+	Sealed       bool                         `json:"sealed"`
+	Size         uint64                       `json:"size"`
+	BackingStore string                       `json:"backing_store"`
+	Metadata     map[string]string            `json:"metadata"`
+	Compressed   bool                         `json:"compressed"`
+	Config       *jetstream.ObjectStoreConfig `json:"config"`
+}
+
+func (a *App) NewObjectStoreState(status jetstream.ObjectStoreStatus) ObjStoreState {
+	objStore := ObjStoreState{
+		Bucket:       status.Bucket(),
+		Description:  status.Description(),
+		TTL:          status.TTL(),
+		StorageType:  status.Storage(),
+		Replicas:     status.Replicas(),
+		Sealed:       status.Sealed(),
+		Size:         status.Size(),
+		BackingStore: status.BackingStore(),
+		Metadata:     status.Metadata(),
+		Compressed:   status.IsCompressed(),
+		Config:       nil,
+	}
+	return objStore
+}
+
+func (a *App) HandleIndexObjStores(c *fiber.Ctx) error {
+	js, ok, err := a.jsOrFail(c)
+	if !ok {
+		return err
+	}
+	objLister := js.ObjectStores(c.Context())
+	statuses := make([]ObjStoreState, 0)
+	for status := range objLister.Status() {
+		statuses = append(statuses, a.NewObjectStoreState(status))
+	}
+	if err := objLister.Error(); err != nil {
+		return a.logAndFiberError(c, err, 500)
+	}
+	return c.JSON(statuses)
+}
+
+func (a *App) HandleShowObjStore(c *fiber.Ctx) error {
+	os, ok, err := a.objStoreOrFail(c, param(c, "bucket"))
+	if !ok {
+		return err
+	}
+	status, err := os.Status(c.Context())
+	if err != nil {
+		return a.logAndFiberError(c, err, 500)
+	}
+	objStore := a.NewObjectStoreState(status)
+	// retrieve config from the related stream cause no direct api available for get obj store config
+	stream, ok, err := a.streamOrFail(c, OBJ_STREAM_PREFIX+param(c, "bucket"))
+	if !ok {
+		return err
+	}
+	streamInfo, err := stream.Info(c.Context())
+	if err != nil {
+		return a.logAndFiberError(c, err, 500)
+	}
+	bucketConfig := parseStreamConfigToObjStoreConfig(status, streamInfo.Config)
+	objStore.Config = bucketConfig
+	return c.JSON(objStore)
+}
+
+func (a *App) HandleCreateObjStore(c *fiber.Ctx) error {
+	js, ok, err := a.jsOrFail(c)
+	if !ok {
+		return err
+	}
+	objStoreConfig := jetstream.ObjectStoreConfig{}
+	err = c.BodyParser(&objStoreConfig)
+	if err != nil {
+		return a.logAndFiberError(c, err, 422)
+	}
+	os, err := js.CreateObjectStore(c.Context(), objStoreConfig)
+	if err != nil {
+		return a.logAndFiberError(c, err, 500)
+	}
+	status, err := os.Status(c.Context())
+	if err != nil {
+		return a.logAndFiberError(c, err, 500)
+	}
+	return c.JSON(a.NewObjectStoreState(status))
+}
+
+func (a *App) HandleUpdateObjStore(c *fiber.Ctx) error {
+	js, ok, err := a.jsOrFail(c)
+	if !ok {
+		return err
+	}
+	objStoreConfig := jetstream.ObjectStoreConfig{}
+	err = c.BodyParser(&objStoreConfig)
+	if err != nil {
+		return a.logAndFiberError(c, err, 422)
+	}
+	os, err := js.UpdateObjectStore(c.Context(), objStoreConfig)
+	if err != nil {
+		return a.logAndFiberError(c, err, 500)
+	}
+	status, err := os.Status(c.Context())
+	if err != nil {
+		return a.logAndFiberError(c, err, 500)
+	}
+	return c.JSON(a.NewObjectStoreState(status))
+}
+
+func (a *App) HandleDeleteObjStore(c *fiber.Ctx) error {
+	js, ok, err := a.jsOrFail(c)
+	if !ok {
+		return err
+	}
+	bucket := param(c, "bucket")
+	_, ok, err = a.objStoreOrFail(c, param(c, "bucket"))
+	if !ok {
+		return err
+	}
+	err = js.DeleteObjectStore(c.Context(), bucket)
+	if err != nil {
+		return a.logAndFiberError(c, err, 500)
+	}
+	return c.SendStatus(200)
+}
+
+func (a *App) HandleListObjInfos(c *fiber.Ctx) error {
+	os, ok, err := a.objStoreOrFail(c, param(c, "bucket"))
+	if !ok {
+		return err
+	}
+	opts := []jetstream.ListObjectsOpt{}
+	if c.Query("show_deleted") == "true" {
+		opts = append(opts, jetstream.ListObjectsShowDeleted())
+	}
+	objInfos, err := os.List(c.Context(), opts...)
+	if errors.Is(err, jetstream.ErrNoObjectsFound) {
+		return c.JSON([]*jetstream.ObjectInfo{})
+	}
+	if err != nil {
+		return a.logAndFiberError(c, err, 500)
+	}
+	return c.JSON(objInfos)
+}
+
+func (a *App) HandleGetObjInfo(c *fiber.Ctx) error {
+	os, ok, err := a.objStoreOrFail(c, param(c, "bucket"))
+	if !ok {
+		return err
+	}
+	objInfo, ok, err := a.objInfoOrFail(c, os, param(c, "object"), c.Query("show_deleted") == "true")
+	if !ok {
+		return err
+	}
+	return c.JSON(objInfo)
+}
+
+func (a *App) HandleUpdateObjInfo(c *fiber.Ctx) error {
+	os, ok, err := a.objStoreOrFail(c, param(c, "bucket"))
+	if !ok {
+		return err
+	}
+	objInfo, ok, err := a.objInfoOrFail(c, os, param(c, "object"), c.Query("show_deleted") == "true")
+	if !ok {
+		return err
+	}
+	objMeta := jetstream.ObjectMeta{}
+	err = c.BodyParser(&objMeta)
+	if err != nil {
+		return a.logAndFiberError(c, err, 422)
+	}
+	err = os.UpdateMeta(c.Context(), param(c, "object"), objMeta)
+	if err != nil {
+		return a.logAndFiberError(c, err, 500)
+	}
+	name := objMeta.Name
+	if name == "" {
+		name = param(c, "object")
+	}
+	objInfo, ok, err = a.objInfoOrFail(c, os, name, c.Query("show_deleted") == "true")
+	if !ok {
+		return err
+	}
+	return c.JSON(objInfo)
+}
+
+func (a *App) HandleDownloadObj(c *fiber.Ctx) error {
+	os, ok, err := a.objStoreOrFail(c, param(c, "bucket"))
+	if !ok {
+		return err
+	}
+	objResult, ok, err := a.objResultOrFail(c, os, param(c, "object"), c.Query("show_deleted") == "true")
+	if !ok {
+		return err
+	}
+	objInfo, ok, err := a.objInfoOrFail(c, os, param(c, "object"), c.Query("show_deleted") == "true")
+	if !ok {
+		_ = objResult.Close()
+		return err
+	}
+	// fasthttp reads and closes the stream after the handler returns.
+	c.Set("Content-Length", strconv.FormatUint(objInfo.Size, 10))
+	return c.SendStream(objResult, int(objInfo.Size))
+}
+
+func (a *App) HandleUploadObj(c *fiber.Ctx) error {
+	os, ok, err := a.objStoreOrFail(c, param(c, "bucket"))
+	if !ok {
+		return err
+	}
+	objMeta := jetstream.ObjectMeta{}
+	objMeta.Name = param(c, "object")
+	fh, err := c.FormFile("payload")
+	if err != nil {
+		return a.logAndFiberError(c, err, 422)
+	}
+	f, err := fh.Open()
+	if err != nil {
+		return a.logAndFiberError(c, err, 500)
+	}
+	defer f.Close()
+	_, err = os.Put(c.Context(), objMeta, f)
+	if err != nil {
+		return a.logAndFiberError(c, err, 500)
+	}
+	return c.SendStatus(http.StatusOK)
+}
+
+func (a *App) DeleteObj(c *fiber.Ctx) error {
+	os, ok, err := a.objStoreOrFail(c, param(c, "bucket"))
+	if !ok {
+		return err
+	}
+	_, ok, err = a.objInfoOrFail(c, os, param(c, "object"), c.Query("show_deleted") == "true")
+	if !ok {
+		return err
+	}
+	err = os.Delete(c.Context(), param(c, "object"))
+	if err != nil {
+		return a.logAndFiberError(c, err, 500)
+	}
+	return c.SendStatus(200)
+}
+
+func parseStreamConfigToObjStoreConfig(bs jetstream.ObjectStoreStatus, scfg jetstream.StreamConfig) *jetstream.ObjectStoreConfig {
+	return &jetstream.ObjectStoreConfig{
+		Bucket:      bs.Bucket(),
+		Description: bs.Description(),
+		TTL:         bs.TTL(),
+		MaxBytes:    scfg.MaxBytes,
+		Storage:     bs.Storage(),
+		Replicas:    bs.Replicas(),
+		Placement:   scfg.Placement,
+		Compression: bs.IsCompressed(),
+		Metadata:    bs.Metadata(),
+	}
+}

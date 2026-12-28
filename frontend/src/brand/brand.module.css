@@ -1,0 +1,4 @@
+.logo { display: inline-flex; align-items: center; gap: .25em; font: italic 900 25px/1 'Roboto Condensed', 'Arial Narrow', sans-serif; letter-spacing: -.01em; user-select: none; }
+.logo b { font-weight: 500; }
+.logo svg { flex-shrink: 0; }
+.large { font-size: 60px; color: var(--accent-text); }

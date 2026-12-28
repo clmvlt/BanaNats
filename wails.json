@@ -1,0 +1,17 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "BanaNats",
+  "outputfilename": "bananats",
+  "build:dir": "build",
+  "frontend:dir": "frontend",
+  "frontend:install": "npm ci",
+  "frontend:build": "npm run build-desktop",
+  "frontend:dev:watcher": "npm run dev-desktop",
+  "frontend:dev:serverUrl": "auto",
+  "wailsjsdir": "./frontend",
+  "info": {
+    "productName": "BanaNats",
+    "comments": "Client graphique pour NATS",
+    "copyright": "Domaine public"
+  }
+}

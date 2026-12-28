@@ -1,0 +1,88 @@
+/* Couleurs et mesures de BanaNats. Le jaune banane est la couleur de marque : il sert de fond,
+   avec un texte foncé dessus. Pour un trait ou un texte sur fond clair, utiliser --brand-line
+   ou --accent-text. Le rouge (--danger) est réservé aux erreurs et aux suppressions. */
+:root {
+	--side-width: 236px;
+	--brand: #ffd42a;
+	--brand-strong: #ffc400;
+	--brand-line: #b98200;
+	--brand-soft: #fff6cf;
+	--on-brand: #2b2110;
+	--bg: #ffffff;
+	--bg-soft: #fbf9f0;
+	--bg-hover: #f6f2e2;
+	--bg-active: #fff0ad;
+	--fg: #2b2110;
+	--fg-soft: #6b614c;
+	--border: #e9e3d0;
+	--border-strong: #a39a82;
+	--accent-text: #7d5700;
+	--danger: #b3261e;
+	--danger-soft: #fdecea;
+	--ring: rgb(43 33 16 / .12);
+	--ring-brand: rgb(255 196 0 / .35);
+	--ring-danger: rgb(179 38 30 / .2);
+	--ok: #3c7a1c;
+	--ok-soft: #eaf4e2;
+	--warn: #a04a00;
+	--warn-soft: #ffeedd;
+	--side-bg: #ffd42a;
+	--side-fg: #2b2110;
+	--side-soft: rgb(43 33 16 / .84);
+	--side-hover: rgb(43 33 16 / .11);
+	--side-active: #2b2110;
+	--side-active-fg: #ffd42a;
+	--shadow: 0 8px 30px rgb(43 33 16 / .18);
+	--radius: 6px;
+	--mono: 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;
+	/* Seule échelle de superposition de l'app. */
+	--z-dialog: 100;
+	--z-menu: 150;
+	--z-tooltip: 200;
+	--z-toast: 300;
+	color-scheme: light;
+}
+:root[data-theme='dark'] {
+	--brand: #f7c91f;
+	--brand-strong: #ffdb4d;
+	--brand-line: #f7c91f;
+	--brand-soft: #3a3012;
+	--bg: #1e1c16;
+	--bg-soft: #26231b;
+	--bg-hover: #312d22;
+	--bg-active: #473a12;
+	--fg: #f3eee0;
+	--fg-soft: #b0a791;
+	--border: #3a3528;
+	--border-strong: #7d745e;
+	--accent-text: #ffd95a;
+	--danger: #ff8a80;
+	--danger-soft: #3f1d1a;
+	--ring: rgb(255 255 255 / .14);
+	--ring-brand: rgb(255 217 90 / .28);
+	--ring-danger: rgb(255 138 128 / .28);
+	--ok: #9bcf6b;
+	--ok-soft: #24331a;
+	--warn: #ffab66;
+	--warn-soft: #402712;
+	--side-bg: #16140f;
+	--side-fg: #f3eee0;
+	--side-soft: #b0a791;
+	--side-hover: #26231b;
+	--side-active: #f7c91f;
+	--side-active-fg: #2b2110;
+	--shadow: 0 8px 30px rgb(0 0 0 / .55);
+	color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.45 'Inter Variable', 'Segoe UI', sans-serif; overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3, p { margin: 0; }
+:focus-visible { outline: 2px solid var(--brand-line); outline-offset: 1px; }
+::selection { background: var(--brand); color: var(--on-brand); }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; } }
+
+@media (max-width: 900px) { :root { --side-width: 196px; } }
