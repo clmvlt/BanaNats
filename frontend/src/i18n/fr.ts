@@ -120,10 +120,14 @@ export const t = {
 		compare: 'Comparer', compareHelp: 'Cochez deux messages pour les comparer.', compareTitle: (a: number, b: number) => `Du n° ${a} au n° ${b}`, selected: (n: number) => `${n} sélectionné${s(n)}`,
 	},
 	publish: {
-		title: 'Envoyer un message', subtitle: 'Sur le subject de votre choix, avec ou sans réponse attendue.', subject: 'Subject', headers: 'En-têtes', headersHelp: 'Un par ligne : Nom: valeur', payload: 'Contenu', request: 'Demander une réponse',
+		title: 'Envoyer un message', subtitle: 'Sur le subject de votre choix, avec ou sans réponse attendue.', subject: 'Subject', headers: 'En-têtes', payload: 'Contenu', request: 'Demander une réponse',
 		sent: (n: string) => `Message envoyé sur ${n}`, sendFailed: "Le message n'a pas été envoyé", requestFailed: 'Pas de réponse', reply: 'Réponse',
-		badHeader: (line: string) => `En-tête invalide : ${line}`, again: 'Reprendre dans le formulaire',
+		again: 'Reprendre dans le formulaire',
 		binary: 'Ce contenu est binaire : il sera envoyé tel quel. Le subject et les en-têtes peuvent être modifiés.',
+	},
+	headers: {
+		name: 'Nom', value: 'Valeur', add: 'Ajouter un en-tête', remove: (n: string) => n ? `Retirer ${n}` : "Retirer l'en-tête", copy: (n: string) => `Copier la valeur de ${n}`,
+		noName: 'Donnez un nom à cet en-tête.', badName: 'Un nom ne peut contenir ni espace ni deux-points.',
 	},
 	kv: {
 		title: 'Clé-valeur', subtitle: 'Les buckets clé-valeur de JetStream.', empty: 'Créez un bucket pour ranger des clés.', create: 'Créer un bucket', keys: 'Clés', ttl: 'Durée de vie', history: 'Versions',

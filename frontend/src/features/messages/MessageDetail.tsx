@@ -2,6 +2,7 @@ import { Pencil, Send, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { connections as api } from '@/api'
 import type { Message } from '@/api/types'
+import { HeadersList } from '@/features/headers/HeadersList'
 import { FormatSelect, PayloadView } from '@/features/payload/PayloadView'
 import { PublishForm } from '@/features/publish/PublishForm'
 import { t } from '@/i18n/fr'
@@ -36,7 +37,6 @@ export function MessageDetail({ conn, message, title, format, onFormat, onClose,
 			<PublishForm conn={conn} from={message} fromFormat={format} onSent={onSent} />
 		</DetailPanel>
 	)
-	const headers = Object.entries(ownHeaders(message.headers))
 	return (
 		<DetailPanel title={title} onClose={onClose}
 			actions={<><FormatSelect value={format} onChange={onFormat} /><CopyButton value={() => toEditorText(message.payload, format)} /></>}
@@ -51,8 +51,8 @@ export function MessageDetail({ conn, message, title, format, onFormat, onClose,
 				<dt>{t.messages.subject}</dt><dd className={css.mono}>{message.subject}</dd>
 				<dt>{t.messages.received}</dt><dd>{formatDate(message.received_at)}</dd>
 				<dt>{t.common.size}</dt><dd>{formatBytes(message.payload.length)}</dd>
-				{headers.map(([name, values]) => values.map((value, i) => [<dt key={`${name}${i}`}>{name}</dt>, <dd key={`${name}${i}v`} className={css.mono}>{value}</dd>]))}
 			</dl>
+			<HeadersList headers={ownHeaders(message.headers)} />
 			<PayloadView payload={message.payload} subject={message.subject} format={format} />
 		</DetailPanel>
 	)
