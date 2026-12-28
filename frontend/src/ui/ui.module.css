@@ -156,3 +156,4 @@
 .headerList > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: 12px; align-items: center; padding: 1px 0; border-bottom: 1px solid var(--border); }
 .headerList dt { color: var(--fg-soft); overflow-wrap: anywhere; }
 .headerList dd { margin: 0; overflow-wrap: anywhere; }
+.autoHeaderRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; }

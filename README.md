@@ -10,7 +10,7 @@ Même sérieux pour gérer vos streams, juste un peu plus de potassium.
 - **Streams** : création, configuration, purge complète ou des derniers messages, suppression.
 - **Messages** : arrivée des nouveaux messages en direct ; filtre par subject, séquence ou date ; lecture en JSON, texte, hexadécimal, base64, Protobuf et CBOR ; comparaison ; renvoi tel quel ou modifié ; suppression d'un ou de plusieurs messages.
 - **Consumers** : création, modification, pause et reprise.
-- **Envoyer un message** : sur n'importe quel subject, avec ou sans réponse attendue.
+- **Envoyer un message** : sur n'importe quel subject, avec ou sans réponse attendue ; en-têtes automatiques (UUID, date) à définir dans les Réglages.
 - **Clé-valeur** : clés, historique, modification, suppression et purge.
 - **Object store** : envoi, téléchargement, métadonnées et suppression de fichiers.
 - **Connexions** : authentification, TLS, import des contextes du CLI NATS, métriques du serveur et liste des clients.

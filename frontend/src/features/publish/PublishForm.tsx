@@ -8,8 +8,9 @@ import { EditFormatSelect, isEditable, PayloadEditor } from '@/features/payload/
 import { editableText } from '@/features/payload/format'
 import { PayloadView } from '@/features/payload/PayloadView'
 import { t } from '@/i18n/fr'
+import { activeRules, autoRows } from '@/lib/autoHeaders'
 import { copiedHeaders, fromRows, headerError, toRows } from '@/lib/headers'
-import { useSaved } from '@/lib/prefs'
+import { usePrefs, useSaved } from '@/lib/prefs'
 import { useAction } from '@/lib/query'
 import { Button, css, Field, Input } from '@/ui'
 import { MSG_FORMAT, toPayload } from '@/utils/editor'
@@ -29,7 +30,13 @@ interface Props {
 /** Envoie un message, ou en fait une requête et montre la réponse. */
 export function PublishForm({ conn, subject: initial = '', from, fromFormat, onSent }: Props) {
 	const [subject, setSubject] = useState(from?.subject ?? initial)
-	const [headers, setHeaders] = useState(() => toRows(copiedHeaders(from?.headers)))
+	const rules = usePrefs(s => s.autoHeaders)
+	const [headers, setHeaders] = useState(() => {
+		// une copie modifiée est un nouveau message : ses en-têtes automatiques sont régénérés
+		const replaced = from ? activeRules(rules, from.subject).map(rule => rule.name.trim().toLowerCase()) : []
+		return toRows(copiedHeaders(from?.headers)).filter(row => !replaced.includes(row.name.toLowerCase()))
+	})
+	const auto = activeRules(rules, subject, headers)
 	const [savedFormat, setSavedFormat] = useSaved('editFormat', MSG_FORMAT.JSON)
 	const [format, setFormat] = useState(fromFormat && isEditable(fromFormat) ? fromFormat : from ? MSG_FORMAT.JSON : savedFormat)
 	const original = from?.payload ?? ''
@@ -47,7 +54,7 @@ export function PublishForm({ conn, subject: initial = '', from, fromFormat, onS
 		// sans modification, les octets d'origine repartent tels quels
 		const { payload, error } = from && (text === null || !touched) ? { payload: original } : toPayload(text ?? '', format)
 		if (payload === undefined) throw new Error(error)
-		return { subject: subject.trim(), payload, headers: fromRows(headers) }
+		return { subject: subject.trim(), payload, headers: fromRows([...headers, ...autoRows(auto)]) }
 	}
 	const publish = useAction(async () => api.publish(conn, message()), { done: () => t.publish.sent(subject.trim()), failed: t.publish.sendFailed, onSuccess: onSent })
 	const request = useAction(async () => api.request(conn, message(), REPLY_TIMEOUT), { failed: t.publish.requestFailed, onSuccess: r => { setReply(r); onSent?.() } })
@@ -62,6 +69,7 @@ export function PublishForm({ conn, subject: initial = '', from, fromFormat, onS
 					: <PayloadEditor text={text} format={format} subject={subject} onChange={next => { setText(next); setTouched(true) }} />}
 			</div>
 			<HeadersField rows={headers} onChange={setHeaders} />
+			{auto.length > 0 && <p className={css.help}>{t.headers.autoAdded(auto.map(rule => `${rule.name.trim()} (${t.headers.kinds[rule.kind]})`).join(', '))}</p>}
 			<div className={css.inline}>
 				<Button variant="primary" icon={Send} busy={publish.isPending} disabled={!ready} onClick={() => publish.mutate()}>{t.publish.title}</Button>
 				<Button icon={Reply} busy={request.isPending} disabled={!ready} onClick={() => { setReply(null); request.mutate() }}>{t.publish.request}</Button>

@@ -128,6 +128,8 @@ export const t = {
 	headers: {
 		name: 'Nom', value: 'Valeur', add: 'Ajouter un en-tête', remove: (n: string) => n ? `Retirer ${n}` : "Retirer l'en-tête", copy: (n: string) => `Copier la valeur de ${n}`,
 		noName: 'Donnez un nom à cet en-tête.', badName: 'Un nom ne peut contenir ni espace ni deux-points.',
+		auto: 'En-têtes automatiques', autoHelp: "Ajoutés à chaque message envoyé, avec une nouvelle valeur à chaque fois. Un subject comme orders.> les limite à une partie des messages.",
+		kinds: { uuid: 'UUID v4', date: "Date d'envoi" }, allSubjects: 'Tous les subjects', autoAdded: (names: string) => `Ajouté à l'envoi : ${names}`,
 	},
 	kv: {
 		title: 'Clé-valeur', subtitle: 'Les buckets clé-valeur de JetStream.', empty: 'Créez un bucket pour ranger des clés.', create: 'Créer un bucket', keys: 'Clés', ttl: 'Durée de vie', history: 'Versions',

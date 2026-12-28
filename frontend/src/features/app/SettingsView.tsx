@@ -1,4 +1,5 @@
 import { RefreshCw } from 'lucide-react'
+import { AutoHeadersField } from '@/features/headers/AutoHeadersField'
 import { t } from '@/i18n/fr'
 import { usePrefs } from '@/lib/prefs'
 import { loadSchemas, useSchemas } from '@/lib/schemas'
@@ -20,6 +21,11 @@ export function SettingsView() {
 				<section className={css.section}>
 					<h3>{s.messages}</h3>
 					<Field label={s.pageSize}><Select value={String(pageSize)} options={['50', '100', '250', '500'].map(n => [n, n] as const)} onChange={n => usePrefs.setState({ pageSize: Number(n) })} /></Field>
+				</section>
+				<section className={css.section}>
+					<h3>{t.headers.auto}</h3>
+					<p className={css.soft}>{t.headers.autoHelp}</p>
+					<AutoHeadersField />
 				</section>
 				<section className={css.section}>
 					<h3>{s.schemas}</h3>

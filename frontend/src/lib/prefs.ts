@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { MSG_FORMAT } from '@/utils/editor'
+import type { AutoHeader } from './autoHeaders'
 
 export type Theme = 'light' | 'dark' | 'system'
 
@@ -9,11 +10,13 @@ interface Prefs {
 	theme: Theme
 	/** Nombre de messages chargés à chaque page. */
 	pageSize: number
+	/** En-têtes ajoutés à chaque envoi. */
+	autoHeaders: AutoHeader[]
 	/** Derniers choix faits dans les écrans : format, tri, point de départ… */
 	choices: Record<string, unknown>
 }
 
-export const usePrefs = create<Prefs>()(persist((): Prefs => ({ theme: 'system', pageSize: 100, choices: {} }), { name: 'bananats-prefs' }))
+export const usePrefs = create<Prefs>()(persist((): Prefs => ({ theme: 'system', pageSize: 100, autoHeaders: [], choices: {} }), { name: 'bananats-prefs' }))
 
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)')
 
