@@ -1,6 +1,7 @@
-import { ChevronDown, ChevronRight, Monitor, Moon, SlidersHorizontal, Sun } from 'lucide-react'
+import { ArrowUpCircle, ChevronDown, ChevronRight, Monitor, Moon, SlidersHorizontal, Sun } from 'lucide-react'
 import type { Connection } from '@/api/types'
 import { LogoButton } from '@/brand/LogoButton'
+import { useAbout } from '@/features/app/useAbout'
 import { useConnectionOrder } from '@/features/connections/useConnectionOrder'
 import { t } from '@/i18n/fr'
 import { usePrefs, type Theme } from '@/lib/prefs'
@@ -61,6 +62,7 @@ export function Sidebar({ connections }: { connections: Connection[] }) {
 	const { ordered, move } = useConnectionOrder(connections)
 	const order = useDragOrder(ordered.map(c => c.id), move)
 	const ThemeIcon = THEME_ICON[theme]
+	const about = useAbout().data
 	return (
 		<nav className={css.sidebar} aria-label={t.app.navigation}>
 			<LogoButton className={css.brand} onClick={() => openTab('home')} />
@@ -68,6 +70,7 @@ export function Sidebar({ connections }: { connections: Connection[] }) {
 			<ul className={css.connections}>
 				{ordered.map(c => <ConnectionItem key={c.id} connection={c} active={active} order={order} />)}
 			</ul>
+			{about?.should_update && <button type="button" className={cx(css.nav, css.update)} onClick={() => openTab('about')}><ArrowUpCircle size={16} />{t.about.available(about.latest_version)}</button>}
 			{PAGES.map(kind => <NavItem key={kind} kind={kind} current={active?.kind === kind} />)}
 			<button type="button" className={css.nav} onClick={() => usePrefs.setState({ theme: NEXT_THEME[theme] })}><ThemeIcon size={16} />{t.app.theme[theme]}</button>
 		</nav>

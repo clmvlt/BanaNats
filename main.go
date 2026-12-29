@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/clmvlt/bananats/internal/app"
+	"github.com/clmvlt/bananats/internal/update"
 	"github.com/clmvlt/bananats/internal/version"
 	"github.com/clmvlt/bananats/pkg/clicontext"
 	"github.com/clmvlt/bananats/pkg/logging"
@@ -29,6 +30,7 @@ var Version string
 func main() {
 
 	version.Set(Version)
+	update.Finish()
 
 	var logLevel string
 	var logsOutput string

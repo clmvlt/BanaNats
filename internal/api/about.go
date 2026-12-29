@@ -1,90 +1,72 @@
 package api
 
 import (
-	"context"
-	"encoding/json"
-	"fmt"
-	"github.com/Masterminds/semver/v3"
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/clmvlt/bananats/internal/update"
 	"github.com/clmvlt/bananats/internal/version"
 	"github.com/gofiber/fiber/v2"
-	"net/http"
 )
 
 type About struct {
 	CurrentVersion string `json:"current_version"`
 	LatestVersion  string `json:"latest_version"`
 	ShouldUpdate   bool   `json:"should_update"`
+	// CanInstall is false in a browser, and where the app cannot replace itself.
+	CanInstall bool `json:"can_install"`
 }
 
 func (a *App) handleAbout(c *fiber.Ctx) error {
-
-	current, latest, shouldUpdate, err := checkForUpdates(c.Context())
+	about := About{CurrentVersion: version.Get(), CanInstall: a.quit != nil && update.Supported}
+	release, err := update.Latest(c.Context())
+	if err == nil {
+		about.LatestVersion = release.TagName
+		about.ShouldUpdate, err = update.Newer(about.CurrentVersion, release.TagName)
+	}
 	if err != nil {
 		a.l.Error("error when checking for updates", "error", err.Error())
 	}
-	return c.JSON(About{
-		CurrentVersion: current,
-		LatestVersion:  latest,
-		ShouldUpdate:   shouldUpdate,
-	})
+	return c.JSON(about)
 }
 
-func checkForUpdates(ctx context.Context) (string, string, bool, error) {
-	current := version.Get()
-	latest, err := detectLatest(ctx, "clmvlt/BanaNats")
-	if err != nil {
-		return current, "", false, err
-	}
-	if latest == "" || current == "" {
-		return current, latest, false, nil
-	}
-	shouldUpdate, err := less(current, latest)
-
-	return current, latest, shouldUpdate, err
+// EnableUpdates lets the app install a new version of itself. quit closes the
+// app, so that the new version can take its place.
+func (a *App) EnableUpdates(quit func()) {
+	a.quit = quit
 }
 
-type Release struct {
-	TagName string `json:"tag_name"`
+func (a *App) handleUpdate(c *fiber.Ctx) error {
+	if a.quit == nil || !update.Supported {
+		return c.Status(http.StatusForbidden).JSON(NewError("updates are not available here"))
+	}
+	if !a.updating.TryLock() {
+		return c.Status(http.StatusConflict).JSON(NewError("an update is already running"))
+	}
+	// stays locked after a success: the app is about to close
+	if err := a.installLatest(); err != nil {
+		a.updating.Unlock()
+		a.l.Error("error when updating", "error", err.Error())
+		return c.Status(http.StatusInternalServerError).JSON(NewError(err.Error()))
+	}
+	// leaves the time to answer
+	time.AfterFunc(500*time.Millisecond, a.quit)
+	return c.SendStatus(http.StatusOK)
 }
 
-func detectLatest(ctx context.Context, repoSlug string) (string, error) {
-	req, err := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("https://api.github.com/repos/%s/releases/latest", repoSlug), nil)
+func (a *App) installLatest() error {
+	release, err := update.Latest(a.ctx)
 	if err != nil {
-		return "", err
+		return err
 	}
-
-	resp, err := http.DefaultClient.Do(req)
+	newer, err := update.Newer(version.Get(), release.TagName)
 	if err != nil {
-		return "", err
+		return err
 	}
-	defer resp.Body.Close()
-
-	// no release published yet
-	if resp.StatusCode == http.StatusNotFound {
-		return "", nil
+	if !newer {
+		return errors.New("no newer version")
 	}
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("unexpected status: %s", resp.Status)
-	}
-
-	var release Release
-	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
-		return "", err
-	}
-
-	return release.TagName, nil
-}
-
-func less(v1, v2 string) (bool, error) {
-	sv1, err := semver.NewVersion(v1)
-	if err != nil {
-		return false, fmt.Errorf("Error parsing version '%s': %s", v1, err)
-	}
-
-	sv2, err := semver.NewVersion(v2)
-	if err != nil {
-		return false, fmt.Errorf("Error parsing version '%s': %s", v2, err)
-	}
-
-	return sv1.LessThan(sv2), nil
+	a.l.Info("updating to " + release.TagName)
+	return update.Install(a.ctx, release)
 }

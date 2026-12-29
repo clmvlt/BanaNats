@@ -167,4 +167,6 @@ export interface About {
 	current_version: string
 	latest_version: string
 	should_update: boolean
+	/** Faux dans un navigateur, ou si l'app ne peut pas se remplacer elle-même. */
+	can_install: boolean
 }

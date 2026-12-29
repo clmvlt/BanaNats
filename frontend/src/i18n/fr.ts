@@ -185,6 +185,8 @@ export const t = {
 	},
 	about: {
 		title: 'À propos', version: 'Version', dev: 'développement', latest: 'Vous avez la dernière version connue.', update: (v: string) => `La version ${v} est disponible.`, unknown: "Aucune version publiée n'a été trouvée.",
-		download: 'Voir les versions', credits: 'Développé avec ❤️ par Clément (et peut-être un peu Claude aussi)',
+		download: 'Voir les versions', available: (v: string) => `Mettre à jour (${v})`,
+		install: 'Installer et redémarrer', installing: 'Téléchargement…', restarting: 'Mise à jour prête : BanaNats redémarre.', installFailed: "La mise à jour n'a pas pu être installée",
+	 credits: 'Développé avec ❤️ par Clément (et peut-être un peu Claude aussi)',
 	},
 }

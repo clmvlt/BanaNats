@@ -7,6 +7,7 @@ import (
 
 	"github.com/clmvlt/bananats/internal/api"
 	"github.com/clmvlt/bananats/pkg/logging"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // App struct
@@ -62,6 +63,9 @@ func (a *App) Startup(ctx context.Context) {
 		os.Exit(1)
 	}
 	server := api.NewServer(a.serverHost, a.serverPort, service, a.l, a.target == TargetDesktop)
+	if a.target == TargetDesktop {
+		server.EnableUpdates(func() { runtime.Quit(ctx) })
+	}
 
 	if len(a.natsCliContextDirs) > 0 {
 		for _, path := range a.natsCliContextDirs {

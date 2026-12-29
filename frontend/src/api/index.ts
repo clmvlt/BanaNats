@@ -108,6 +108,8 @@ export const objects = {
 
 export const app = {
 	about: () => get<About>('about'),
+	/** Installe la dernière version ; l'app se ferme puis redémarre. */
+	update: () => postVoid('update'),
 	protoSchemas: () => get<ProtoSchema[]>('proto'),
 	cddlSchemas: () => get<CddlSchema[]>('cddl'),
 }

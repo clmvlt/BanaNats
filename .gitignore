@@ -36,6 +36,11 @@ tests/certs_insecure/**
 build/*
 !build/.gitkeep
 !build/appicon.png
+!build/windows/
+build/windows/*
+!build/windows/installer/
+build/windows/installer/*
+!build/windows/installer/project.nsi
 
 cmd/test
 

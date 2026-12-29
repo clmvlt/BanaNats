@@ -23,6 +23,7 @@
 .nav { width: 100%; min-width: 0; height: 32px; flex-shrink: 0; display: flex; align-items: center; gap: 9px; padding: 0 10px; border: 0; border-radius: var(--radius); background: none; color: var(--side-soft); cursor: pointer; text-align: left; white-space: nowrap; }
 .nav svg { flex-shrink: 0; }
 .nav:hover, .gear:hover { background: var(--side-hover); color: var(--side-fg); }
+.update { color: var(--side-fg); font-weight: 600; }
 .sub { width: calc(100% - 14px); margin-left: 14px; }
 .connection .nav { flex: 1 1 0; width: auto; color: var(--side-fg); font-weight: 600; }
 .connectionName { flex: 1; overflow: hidden; text-overflow: ellipsis; }

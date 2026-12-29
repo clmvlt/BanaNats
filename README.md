@@ -33,6 +33,10 @@ Les exécutables ne sont pas signés. Au premier lancement, Windows SmartScreen 
 Get-FileHash .\bananats-*.exe
 ```
 
+## Mettre à jour
+
+L'app cherche une nouvelle version au lancement, puis toutes les six heures. S'il y en a une, **Mettre à jour** apparaît dans la barre latérale : l'app télécharge la version, vérifie son empreinte, puis redémarre. Windows demande une autorisation si l'app a été installée avec l'installeur ; la version portable se remplace sur place.
+
 ## Sécurité
 
 L'app de bureau écoute sur `127.0.0.1:31412` et n'accepte que ses propres pages. Les identifiants NATS sont enregistrés sur votre poste, sans chiffrement.
@@ -63,7 +67,7 @@ Guides des schémas (en anglais) : [Protobuf](internal/schemas/PROTOBUF_USAGE.md
 
 ## Publier une version
 
-Un tag `v1.2.3` poussé sur GitHub relance les tests, construit les deux exécutables et crée la release.
+Un tag `v1.2.3` poussé sur GitHub relance les tests, construit les deux exécutables et crée la release. Les apps déjà installées la proposent ensuite, sauf une préversion comme `v1.2.3-beta.1`.
 
 ## Licence et origine
 

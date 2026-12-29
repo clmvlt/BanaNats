@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/url"
 	"strings"
+	"sync"
 
 	"github.com/clmvlt/bananats/pkg/logging"
 	"github.com/gofiber/contrib/websocket"
@@ -25,6 +26,9 @@ type App struct {
 	Port string
 	svc  *Service
 	ctx  context.Context
+	// quit closes the desktop app, see EnableUpdates
+	quit     func()
+	updating sync.Mutex
 }
 
 func NewServer(host, port string, svc *Service, l logging.Slogger, isDesktop bool) *App {
@@ -108,6 +112,7 @@ func (a *App) registerHandlers() {
 	a.Get("/health", a.handleHealth)
 
 	a.Get("/api/about", a.handleAbout)
+	a.Post("/api/update", a.handleUpdate)
 
 	a.Get("/api/connection", a.HandleIndexConnections)
 	a.Get("/api/connection/:id", a.HandleGetConnection)
