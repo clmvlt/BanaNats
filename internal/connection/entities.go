@@ -3,6 +3,7 @@ package connection
 type Connection struct {
 	Id            string            `json:"id" `
 	Name          string            `json:"name" `
+	Color         string            `clover:"color" json:"color"`
 	Hosts         []string          `json:"hosts" `
 	InboxPrefix   string            `json:"inbox_prefix"`
 	Subscriptions []Subscription    `clover:"subscriptions" json:"subscriptions"`

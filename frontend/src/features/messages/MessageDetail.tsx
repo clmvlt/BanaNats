@@ -2,6 +2,9 @@ import { Pencil, Send, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { connections as api } from '@/api'
 import type { Message } from '@/api/types'
+import { openTab } from '@/app/tabs'
+import { ConnectionTag } from '@/features/connections/ConnectionTag'
+import { followName } from '@/features/follow/follow'
 import { HeadersList } from '@/features/headers/HeadersList'
 import { FormatSelect, PayloadView } from '@/features/payload/PayloadView'
 import { PublishForm } from '@/features/publish/PublishForm'
@@ -33,7 +36,7 @@ export function MessageDetail({ conn, message, title, format, onFormat, onClose,
 		done: () => t.messages.resent(message.subject), failed: t.publish.sendFailed, onSuccess: onSent,
 	})
 	if (editing === message) return (
-		<DetailPanel title={t.messages.editResend} onClose={() => setEditing(null)}>
+		<DetailPanel bare title={t.messages.editResend} onClose={() => setEditing(null)}>
 			<PublishForm conn={conn} from={message} fromFormat={format} onSent={onSent} />
 		</DetailPanel>
 	)
@@ -41,6 +44,7 @@ export function MessageDetail({ conn, message, title, format, onFormat, onClose,
 		<DetailPanel title={title} onClose={onClose}
 			actions={<><FormatSelect value={format} onChange={onFormat} /><CopyButton value={() => toEditorText(message.payload, format)} /></>}
 			footer={<>
+				<ConnectionTag conn={conn} />
 				<Button icon={Pencil} onClick={() => setEditing(message)}>{t.messages.editResend}</Button>
 				<Tip text={t.messages.resendHelp}><Button icon={Send} busy={resend.isPending} onClick={() => resend.mutate()}>{t.messages.resend}</Button></Tip>
 				{onDelete && (deleteReason
@@ -52,7 +56,7 @@ export function MessageDetail({ conn, message, title, format, onFormat, onClose,
 				<dt>{t.messages.received}</dt><dd>{formatDate(message.received_at)}</dd>
 				<dt>{t.common.size}</dt><dd>{formatBytes(message.payload.length)}</dd>
 			</dl>
-			<HeadersList headers={ownHeaders(message.headers)} />
+			<HeadersList headers={ownHeaders(message.headers)} onFollow={row => openTab('follow', conn, followName(row))} />
 			<PayloadView payload={message.payload} subject={message.subject} format={format} />
 		</DetailPanel>
 	)

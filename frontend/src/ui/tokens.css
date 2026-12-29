@@ -1,6 +1,7 @@
 /* Couleurs et mesures de BanaNats. Le jaune banane est la couleur de marque : il sert de fond,
    avec un texte foncé dessus. Pour un trait ou un texte sur fond clair, utiliser --brand-line
-   ou --accent-text. Le rouge (--danger) est réservé aux erreurs et aux suppressions. */
+   ou --accent-text. Le rouge (--danger) est réservé aux erreurs et aux suppressions,
+   sauf quand l'utilisateur choisit le rouge comme repère d'une connexion (--env-*). */
 :root {
 	--side-width: 236px;
 	--brand: #ffd42a;
@@ -17,6 +18,8 @@
 	--border: #e9e3d0;
 	--border-strong: #a39a82;
 	--accent-text: #7d5700;
+	/* texte posé sur --bg-active */
+	--active-text: #7d5700;
 	--danger: #b3261e;
 	--danger-soft: #fdecea;
 	--ring: rgb(43 33 16 / .12);
@@ -32,6 +35,14 @@
 	--side-hover: rgb(43 33 16 / .11);
 	--side-active: #2b2110;
 	--side-active-fg: #ffd42a;
+	--env-green: #2e8b3d;
+	--env-teal: #0f8a8a;
+	--env-blue: #2a6fd6;
+	--env-purple: #7c4fd0;
+	--env-pink: #c93b8a;
+	--env-red: #d0342c;
+	--env-orange: #d9660a;
+	--env-gray: #6f7680;
 	--shadow: 0 8px 30px rgb(43 33 16 / .18);
 	--radius: 6px;
 	--mono: 'Cascadia Mono', Consolas, 'SF Mono', Menlo, monospace;
@@ -56,6 +67,7 @@
 	--border: #3a3528;
 	--border-strong: #7d745e;
 	--accent-text: #ffd95a;
+	--active-text: #ffd95a;
 	--danger: #ff8a80;
 	--danger-soft: #3f1d1a;
 	--ring: rgb(255 255 255 / .14);
@@ -71,8 +83,46 @@
 	--side-hover: #26231b;
 	--side-active: #f7c91f;
 	--side-active-fg: #2b2110;
+	--env-green: #6cc47a;
+	--env-teal: #4fc4c4;
+	--env-blue: #74a9f7;
+	--env-purple: #b394f2;
+	--env-pink: #f08cc0;
+	--env-red: #ff7a70;
+	--env-orange: #ffa04d;
+	--env-gray: #a5adb8;
 	--shadow: 0 8px 30px rgb(0 0 0 / .55);
 	color-scheme: dark;
+}
+
+/* Couleur d'une connexion : sur ses écrans, elle remplace le jaune banane.
+   La clarté est bornée pour que traits et textes restent lisibles, même avec une couleur libre très pâle ou très sombre. */
+[data-env='green'] { --env: var(--env-green); }
+[data-env='teal'] { --env: var(--env-teal); }
+[data-env='blue'] { --env: var(--env-blue); }
+[data-env='purple'] { --env: var(--env-purple); }
+[data-env='pink'] { --env: var(--env-pink); }
+[data-env='red'] { --env: var(--env-red); }
+[data-env='orange'] { --env: var(--env-orange); }
+[data-env='gray'] { --env: var(--env-gray); }
+[data-env] {
+	--brand: var(--env);
+	--brand-strong: color-mix(in srgb, var(--env) 85%, var(--fg));
+	--brand-line: oklch(from var(--env) min(l, .6) c h);
+	--brand-soft: color-mix(in srgb, var(--env) 12%, var(--bg));
+	/* blanc sur une couleur soutenue, noir sur une couleur claire */
+	--on-brand: oklch(from var(--env) clamp(0, (.6 - l) * 1000, 1) 0 0);
+	--accent-text: oklch(from var(--env) min(l, .56) c h);
+	--active-text: var(--fg);
+	--bg-active: color-mix(in srgb, var(--env) 35%, var(--bg));
+	--ring-brand: color-mix(in srgb, var(--env) 35%, transparent);
+	--bg-soft: color-mix(in srgb, var(--env) 9%, var(--bg));
+	--bg-hover: color-mix(in srgb, var(--env) 12%, var(--bg));
+}
+:root[data-theme='dark'] [data-env] {
+	--brand-line: oklch(from var(--env) max(l, .65) c h);
+	--accent-text: oklch(from var(--env) max(l, .7) c h);
+	--bg-active: color-mix(in srgb, var(--env) 38%, var(--bg));
 }
 
 *, *::before, *::after { box-sizing: border-box; }

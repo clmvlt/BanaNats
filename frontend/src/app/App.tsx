@@ -7,6 +7,8 @@ import { JournalView } from '@/features/app/JournalView'
 import { SettingsView } from '@/features/app/SettingsView'
 import { ConnectionsView } from '@/features/connections/ConnectionsView'
 import { ConnectionView } from '@/features/connections/ConnectionView'
+import { useConnection } from '@/features/connections/ConnectionTag'
+import { FollowView } from '@/features/follow/FollowView'
 import { BucketView } from '@/features/kv/BucketView'
 import { BucketsView } from '@/features/kv/BucketsView'
 import { StoresView } from '@/features/objects/StoresView'
@@ -20,6 +22,7 @@ import { messageOf, queryClient } from '@/lib/query'
 import { loadSchemas } from '@/lib/schemas'
 import { syncLinks } from '@/lib/socket'
 import { UiRoot } from '@/ui'
+import { EnvColor, envProps } from '@/ui/env'
 import { useTabActive } from './active'
 import css from './app.module.css'
 import { tabsOf, type Tab, type TabKind } from './layout'
@@ -34,6 +37,7 @@ function Screen({ kind, conn = '', name = '' }: Tab) {
 		case 'send': return <SendView conn={conn} />
 		case 'streams': return <StreamsView conn={conn} />
 		case 'stream': return <StreamView conn={conn} name={name} />
+		case 'follow': return <FollowView conn={conn} name={name} />
 		case 'kv': return <BucketsView conn={conn} />
 		case 'bucket': return <BucketView conn={conn} name={name} />
 		case 'objects': return <StoresView conn={conn} />
@@ -64,18 +68,21 @@ const DATA: Partial<Record<TabKind, string>> = { streams: 'streams', stream: 'st
 
 function TabContent({ tab }: { tab: Tab }) {
 	const active = useTabActive()
+	const color = useConnection(tab.conn)?.color
 	useEffect(() => {
 		if (active && tab.conn && DATA[tab.kind]) void queryClient.refetchQueries({ queryKey: [tab.conn, DATA[tab.kind]], type: 'active', stale: true })
 	}, [active, tab])
-	return <Boundary><Screen {...tab} /></Boundary>
+	return <div className={css.screen} {...envProps(color)}><EnvColor value={color}><Boundary><Screen {...tab} /></Boundary></EnvColor></div>
 }
 const renderContent = (tab: TabNode<Tab>) => <TabContent tab={tab.data} />
 const renderEmpty = () => <ConnectionsView />
 
 export function App() {
 	const theme = useResolvedTheme()
-	const { layout, expanded } = useTabs()
+	const { layout, expanded, active } = useTabs()
 	const known = useQuery({ queryKey: ['connections'], queryFn: connections.list }).data
+
+	const activeConn = tabsOf(layout).find(tab => tab.id === active)?.data.conn
 
 	useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
 	useEffect(() => { void loadSchemas() }, [])
@@ -87,7 +94,7 @@ export function App() {
 	}, [known, layout, expanded])
 
 	return (
-		<UiRoot>
+		<UiRoot color={known?.find(c => c.id === activeConn)?.color}>
 			<div className={css.shell}>
 				<Sidebar connections={known ?? []} />
 				<main className={css.main}>

@@ -9,7 +9,7 @@ import { PayloadPreview } from '@/features/payload/PayloadPreview'
 import { FormatSelect } from '@/features/payload/PayloadView'
 import { PublishForm } from '@/features/publish/PublishForm'
 import { t } from '@/i18n/fr'
-import { formatBytes, formatDate, formatNumber } from '@/lib/format'
+import { dateKey, formatBytes, formatDate, formatNumber } from '@/lib/format'
 import { useFormat, usePrefs, useSaved } from '@/lib/prefs'
 import { queryClient } from '@/lib/query'
 import { Button, css, DetailPanel, Empty, IconButton, Input, Loaded, Select, Split, Tip } from '@/ui'
@@ -65,11 +65,11 @@ export function StreamMessages({ conn, stream }: { conn: string, stream: StreamI
 	const active = panel?.kind === 'message' ? panel.message : undefined
 
 	const columns: Column<Message>[] = [
-		{ id: 'seq', label: t.messages.seq, width: '80px', right: true, render: m => m.seq_num },
-		{ id: 'subject', label: t.messages.subject, width: 'minmax(110px, 1fr)', render: m => <span className={css.mono} title={m.subject}>{m.subject}</span> },
+		{ id: 'seq', label: t.messages.seq, width: '80px', right: true, sort: m => m.seq_num, render: m => m.seq_num },
+		{ id: 'subject', label: t.messages.subject, width: 'minmax(110px, 1fr)', sort: m => m.subject, render: m => <span className={css.mono} title={m.subject}>{m.subject}</span> },
 		{ id: 'payload', label: t.common.value, width: 'minmax(120px, 2.4fr)', render: m => <PayloadPreview payload={m.payload} subject={m.subject} format={format} /> },
-		{ id: 'size', label: t.common.size, width: '70px', right: true, render: m => formatBytes(m.payload.length) },
-		{ id: 'date', label: t.messages.received, width: '146px', render: m => formatDate(m.received_at) },
+		{ id: 'size', label: t.common.size, width: '70px', right: true, sort: m => m.payload.length, render: m => formatBytes(m.payload.length) },
+		{ id: 'date', label: t.messages.received, width: '146px', sort: m => dateKey(m.received_at), render: m => formatDate(m.received_at) },
 		{ id: 'actions', label: '', width: '32px', render: m => <RowActions><IconButton danger icon={Trash2} label={t.messages.remove} reason={denied} onClick={() => void remove.ask([m.seq_num])} /></RowActions> },
 	]
 
@@ -82,7 +82,7 @@ export function StreamMessages({ conn, stream }: { conn: string, stream: StreamI
 			<div className={css.editor}><CodeDiff before={displayPayload(panel.pair[0].payload, format).text} after={displayPayload(panel.pair[1].payload, format).text} language={displayPayload(panel.pair[1].payload, format).language} /></div>
 		</DetailPanel>
 	) : panel?.kind === 'publish' && (
-		<DetailPanel title={t.publish.title} onClose={() => setPanel(null)}>
+		<DetailPanel bare title={t.publish.title} onClose={() => setPanel(null)}>
 			<PublishForm conn={conn} subject={stream.config.subjects?.[0]?.replace(/[*>].*$/, '') ?? ''} onSent={refresh} />
 		</DetailPanel>
 	)

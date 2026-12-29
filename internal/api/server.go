@@ -138,6 +138,7 @@ func (a *App) registerHandlers() {
 	a.Post("/api/connection/:connection_id/stream/:stream_name/consumer/:consumer_name/pause_resume", a.handlePauseAndResumeConsumer)
 
 	a.Get("/api/connection/:connection_id/stream/:stream_name/messages", a.HandleIndexStreamMessages)
+	a.Get("/api/connection/:connection_id/stream/:stream_name/messages/follow", a.HandleFollowHeader)
 	a.Delete("/api/connection/:connection_id/stream/:stream_name/messages/:seq", a.HandleDeleteStreamMessage)
 	a.Post("/api/connection/:connection_id/stream/:stream_name/messages/delete", a.HandleDeleteStreamMessages)
 

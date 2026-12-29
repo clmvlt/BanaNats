@@ -8,7 +8,6 @@ import { streamSections } from '@/features/config/sections'
 import { ConsumersPanel } from '@/features/consumers/ConsumersPanel'
 import { StreamMessages } from '@/features/messages/StreamMessages'
 import { t } from '@/i18n/fr'
-import { formatBytes, formatNumber } from '@/lib/format'
 import { useAction } from '@/lib/query'
 import { Button, css, Header, IconButton, Loaded, Tabs } from '@/ui'
 import { PurgeDialog } from './PurgeDialog'
@@ -24,15 +23,15 @@ export function StreamView({ conn, name }: { conn: string, name: string }) {
 		<div className={css.page}>
 			<Loaded query={query}>{stream => (
 				<>
-					<Header title={name} subtitle={t.streams.summary(formatNumber(stream.state.messages), formatBytes(stream.state.bytes), stream.state.consumer_count)}>
+					<Header title={name}>
 						{stream.config.deny_purge
 							? <IconButton danger icon={Broom} label={t.streams.purge} reason={t.streams.purgeDenied} />
 							: <Button icon={Broom} onClick={() => setPurging(true)}>{t.streams.purge}</Button>}
 						<Button variant="danger" icon={Trash2} onClick={() => void remove(stream)}>{t.streams.remove}</Button>
 					</Header>
 					<Tabs tabs={[
-						{ id: 'messages', label: t.streams.messages, content: <StreamMessages conn={conn} stream={stream} /> },
-						{ id: 'consumers', label: t.streams.consumers, content: <ConsumersPanel conn={conn} stream={name} /> },
+						{ id: 'messages', label: t.streams.messages, count: stream.state.messages, content: <StreamMessages conn={conn} stream={stream} /> },
+						{ id: 'consumers', label: t.streams.consumers, count: stream.state.consumer_count, content: <ConsumersPanel conn={conn} stream={name} /> },
 						{ id: 'config', label: t.common.config, content: (
 							// une configuration modifiée côté serveur recharge le formulaire
 							<ConfigForm key={JSON.stringify(stream.config)} title={t.common.config} sections={streamSections} initial={stream.config} editing required="name" busy={update.isPending} onSave={c => update.mutate(c)} />

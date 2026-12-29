@@ -6,6 +6,7 @@ import type { StreamInfo } from '@/api/types'
 import { openTab } from '@/app/tabs'
 import { ConfigForm } from '@/features/config/ConfigForm'
 import { newStream, streamSections } from '@/features/config/sections'
+import { isInternal } from '@/features/follow/follow'
 import { t } from '@/i18n/fr'
 import { formatBytes, formatDate, formatNumber } from '@/lib/format'
 import { useSaved } from '@/lib/prefs'
@@ -14,9 +15,6 @@ import { Button, css, Empty, Header, IconButton, Loaded, SearchInput, Split, Swi
 import { DataTable, RowActions, type Column } from '@/ui/DataTable'
 import { PurgeDialog } from './PurgeDialog'
 import { useDeleteStream } from './useDeleteStream'
-
-/** Les buckets KV et object store sont des streams : ils ont leur propre écran. */
-const isInternal = (name: string) => /^(KV|OBJ)_/.test(name)
 
 export function StreamsView({ conn }: { conn: string }) {
 	const query = useQuery({ queryKey: [conn, 'streams'], queryFn: () => api.list(conn) })
@@ -38,7 +36,7 @@ export function StreamsView({ conn }: { conn: string }) {
 
 	const columns: Column<StreamInfo>[] = [
 		{ id: 'name', label: t.fields.name, width: 'minmax(140px, 1.4fr)', sort: s => s.config.name, render: s => <strong>{s.config.name}</strong> },
-		{ id: 'subjects', label: t.fields.subjects, width: 'minmax(120px, 2fr)', render: s => <span className={css.mono} title={s.config.subjects?.join('\n')}>{s.config.subjects?.join(', ') || '–'}</span> },
+		{ id: 'subjects', label: t.fields.subjects, width: 'minmax(120px, 2fr)', sort: s => s.config.subjects?.join(', ') ?? '', render: s => <span className={css.mono} title={s.config.subjects?.join('\n')}>{s.config.subjects?.join(', ') || '–'}</span> },
 		{ id: 'messages', label: t.streams.messages, width: '100px', right: true, sort: s => s.state.messages, render: s => formatNumber(s.state.messages) },
 		{ id: 'bytes', label: t.common.size, width: '90px', right: true, sort: s => s.state.bytes, render: s => formatBytes(s.state.bytes) },
 		{ id: 'consumers', label: t.streams.consumers, width: '90px', right: true, sort: s => s.state.consumer_count, render: s => formatNumber(s.state.consumer_count) },
@@ -55,7 +53,7 @@ export function StreamsView({ conn }: { conn: string }) {
 		<Split id="streams" detail={creating && (
 			<ConfigForm title={t.streams.create} sections={streamSections} initial={newStream} editing={false} required="name" busy={create.isPending} onSave={c => create.mutate(c)} onClose={() => setCreating(false)} />
 		)}>
-			<Header title={t.streams.title} subtitle={t.streams.subtitle}>
+			<Header title={t.streams.title}>
 				<Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>{t.streams.create}</Button>
 			</Header>
 			<div className={css.toolbar}>

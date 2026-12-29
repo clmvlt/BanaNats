@@ -35,7 +35,7 @@ export function BucketsView({ conn }: { conn: string }) {
 		<Split id="buckets" detail={creating && (
 			<ConfigForm title={t.kv.create} sections={bucketSections} initial={newBucket} editing={false} required="bucket" busy={create.isPending} onSave={c => create.mutate(c)} onClose={() => setCreating(false)} />
 		)}>
-			<Header title={t.kv.title} subtitle={t.kv.subtitle}><Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>{t.kv.create}</Button></Header>
+			<Header title={t.kv.title}><Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>{t.kv.create}</Button></Header>
 			<div className={css.toolbar}>
 				<SearchInput value={search} onChange={setSearch} />
 				<span className={css.spacer} />

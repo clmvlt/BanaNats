@@ -38,9 +38,9 @@ export function ConsumersPanel({ conn, stream }: { conn: string, stream: string 
 
 	const columns: Column<ConsumerInfo>[] = [
 		{ id: 'name', label: t.fields.name, width: 'minmax(120px, 1.4fr)', sort: c => c.name, render: c => <strong>{c.name}</strong> },
-		{ id: 'state', label: t.common.state, width: '80px', render: c => c.paused ? <Badge tone="warn">{t.consumers.isPaused}</Badge> : <Badge tone="ok">{t.consumers.isActive}</Badge> },
-		{ id: 'type', label: t.consumers.type, width: '70px', render: c => <Badge>{c.config.deliver_subject ? 'push' : 'pull'}</Badge> },
-		{ id: 'filter', label: t.consumers.filter, width: 'minmax(100px, 1.4fr)', render: c => <span className={css.mono}>{c.config.filter_subject || c.config.filter_subjects?.join(', ') || '>'}</span> },
+		{ id: 'state', label: t.common.state, width: '80px', sort: c => c.paused ? 1 : 0, render: c => c.paused ? <Badge tone="warn">{t.consumers.isPaused}</Badge> : <Badge tone="ok">{t.consumers.isActive}</Badge> },
+		{ id: 'type', label: t.consumers.type, width: '70px', sort: c => c.config.deliver_subject ? 'push' : 'pull', render: c => <Badge>{c.config.deliver_subject ? 'push' : 'pull'}</Badge> },
+		{ id: 'filter', label: t.consumers.filter, width: 'minmax(100px, 1.4fr)', sort: c => c.config.filter_subject || c.config.filter_subjects?.join(', ') || '>', render: c => <span className={css.mono}>{c.config.filter_subject || c.config.filter_subjects?.join(', ') || '>'}</span> },
 		{ id: 'pending', label: t.consumers.pending, width: '90px', right: true, sort: c => c.num_pending, render: c => formatNumber(c.num_pending) },
 		{ id: 'ack', label: t.consumers.ackPending, width: '110px', right: true, sort: c => c.num_ack_pending, render: c => formatNumber(c.num_ack_pending) },
 		{ id: 'redelivered', label: t.consumers.redelivered, width: '100px', right: true, sort: c => c.num_redelivered, render: c => formatNumber(c.num_redelivered) },

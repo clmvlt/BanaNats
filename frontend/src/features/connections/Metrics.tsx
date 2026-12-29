@@ -51,8 +51,8 @@ export function ServerStats({ varz }: { varz: Data }) {
 
 const columns: Column<Data>[] = [
 	{ id: 'name', label: m.clientName, width: 'minmax(130px, 1.5fr)', sort: c => str(c.name), render: c => str(c.name) },
-	{ id: 'address', label: m.address, width: '150px', render: c => <span className={css.mono}>{str(c.ip)}:{str(c.port)}</span> },
-	{ id: 'lang', label: m.language, width: '110px', render: c => `${str(c.lang)} ${c.version ? String(c.version) : ''}` },
+	{ id: 'address', label: m.address, width: '150px', sort: c => `${str(c.ip)}:${str(c.port)}`, render: c => <span className={css.mono}>{str(c.ip)}:{str(c.port)}</span> },
+	{ id: 'lang', label: m.language, width: '110px', sort: c => `${str(c.lang)} ${String(c.version ?? '')}`, render: c => `${str(c.lang)} ${c.version ? String(c.version) : ''}` },
 	{ id: 'subs', label: m.subscriptions, width: '100px', right: true, sort: c => num(c.subscriptions) ?? 0, render: c => formatNumber(num(c.subscriptions)) },
 	{ id: 'in', label: m.inMsgs, width: '120px', right: true, sort: c => num(c.in_msgs) ?? 0, render: c => formatNumber(num(c.in_msgs)) },
 	{ id: 'out', label: m.outMsgs, width: '130px', right: true, sort: c => num(c.out_msgs) ?? 0, render: c => formatNumber(num(c.out_msgs)) },

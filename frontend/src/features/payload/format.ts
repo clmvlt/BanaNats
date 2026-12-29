@@ -15,8 +15,8 @@ export function hexDump(payload: string): string {
 	return lines.join('\n')
 }
 
-/** Contenu tel que l'éditeur l'affiche ; `asText` signale un faux JSON. */
-export function displayPayload(payload: string, format: MSG_FORMAT): { text: string, language: string, asText?: boolean } {
+/** Contenu tel que l'éditeur l'affiche. */
+export function displayPayload(payload: string, format: MSG_FORMAT): { text: string, language: string } {
 	switch (format) {
 		case MSG_FORMAT.HEX: return { text: hexDump(payload), language: 'plaintext' }
 		case MSG_FORMAT.BASE64: return { text: btoa(payload), language: 'plaintext' }
@@ -28,7 +28,7 @@ export function displayPayload(payload: string, format: MSG_FORMAT): { text: str
 				JSON.parse(text)
 				return { text: formatJson(text), language: 'json' }
 			} catch {
-				return { text, language: 'plaintext', asText: true }
+				return { text, language: 'plaintext' }
 			}
 		}
 		default: return { text: binaryStringToString(payload), language: 'plaintext' }

@@ -9,6 +9,7 @@ const options = {
 	wordWrap: 'on',
 	stickyScroll: { enabled: false },
 	fixedOverflowWidgets: true,
+	scrollbar: { verticalScrollbarSize: 16, horizontalScrollbarSize: 16, useShadows: false },
 } as const
 
 export function CodeEditor({ value, language = 'plaintext', readOnly, onChange }: { value: string, language?: string, readOnly?: boolean, onChange?: (v: string) => void }) {

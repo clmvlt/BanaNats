@@ -35,7 +35,7 @@ export function KeysPanel({ conn, bucket, allowTtl }: { conn: string, bucket: st
 
 	const columns: Column<KvEntry>[] = [
 		{ id: 'key', label: t.kv.key, width: 'minmax(140px, 2fr)', sort: k => k.key, render: k => <span className={css.mono} title={k.key}>{k.key}</span> },
-		{ id: 'state', label: t.common.state, width: '90px', render: k => k.is_deleted && <Badge tone="warn">{t.kv.deleted}</Badge> },
+		{ id: 'state', label: t.common.state, width: '90px', sort: k => k.is_deleted ? 1 : 0, render: k => k.is_deleted && <Badge tone="warn">{t.kv.deleted}</Badge> },
 		{ id: 'revision', label: t.kv.revision, width: '80px', right: true, sort: k => k.revision, render: k => formatNumber(k.revision) },
 		{ id: 'date', label: t.kv.updatedAt, width: '150px', sort: k => k.last_update, render: k => formatDate(k.last_update) },
 		{ id: 'actions', label: '', width: '32px', render: k => (

@@ -20,6 +20,12 @@ export function formatDate(date: string | number | null | undefined): string {
 	return d.isValid() && d.year() > 1 ? d.format('DD/MM/YYYY HH:mm:ss') : '–'
 }
 
+/** Clé de tri d'une date RFC 3339 : Go écrit les fractions de seconde sans leurs zéros finaux. */
+export function dateKey(date: string): string {
+	const nanos = (/\.(\d+)/.exec(date)?.[1] ?? '').padEnd(9, '0')
+	return `${Date.parse(date.replace(/\.\d+/, '')) / 1000}.${nanos}`
+}
+
 export const NS = { ms: 1e6, s: 1e9, min: 60e9, h: 3600e9, j: 86400e9 } as const
 export type DurationUnit = keyof typeof NS
 

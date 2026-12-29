@@ -12,7 +12,7 @@ test('un grand entier est affiché sans arrondi', () => {
 	expect(displayPayload('{"id":9007199254740993}', MSG_FORMAT.JSON).text).toBe('{\n  "id": 9007199254740993\n}')
 })
 test('un faux JSON est montré en texte, accents compris', () => {
-	expect(displayPayload(stringToBinaryString('Bœuf haché'), MSG_FORMAT.JSON)).toEqual({ text: 'Bœuf haché', language: 'plaintext', asText: true })
+	expect(displayPayload(stringToBinaryString('Bœuf haché'), MSG_FORMAT.JSON)).toEqual({ text: 'Bœuf haché', language: 'plaintext' })
 })
 test('vidage hexadécimal et aperçu', () => {
 	expect(hexDump('AB\x00\xff')).toBe(`00000000  ${'41 42 00 ff'.padEnd(47)}  AB..`)

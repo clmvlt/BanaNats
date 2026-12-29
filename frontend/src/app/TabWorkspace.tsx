@@ -1,10 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
 import { PanelBottom, PanelRight, X } from 'lucide-react'
 import type { ReactNode, WheelEvent } from 'react'
 import { Separator, TabCloseButton, useParentTabset, Workspace, type KeyboardMoveAnnouncementArgs, type TabNode, type TabRenderProps, type TabsetNode, type WorkspaceClassNames } from 'react-resizable-panels'
-import { connections } from '@/api'
+import { useConnection } from '@/features/connections/ConnectionTag'
 import { t } from '@/i18n/fr'
 import { cx, IconButton } from '@/ui'
+import { envProps } from '@/ui/env'
 import css from './app.module.css'
 import { KINDS } from './kinds'
 import type { Tab } from './layout'
@@ -13,10 +13,13 @@ import { attachWorkspace, layoutChanged, splitZone, useTabs, zoneTouched } from 
 function TabLabel({ tab, tabProps }: { tab: TabNode<Tab>, tabProps: TabRenderProps }) {
 	const { kind, conn, name } = tab.data
 	const { icon: Icon, label } = KINDS[kind]
-	const connection = useQuery({ queryKey: ['connections'], queryFn: connections.list }).data?.find(c => c.id === conn)?.name
+	const { name: connection, color } = useConnection(conn) ?? {}
+	const env = envProps(color)
 	const current = useTabs(s => s.active === tab.id)
 	return (
-		<div {...tabProps} className={cx(tabProps.className, current && css.tabActive)} title={[connection, label, name].filter(Boolean).join(' › ')}
+		<div {...tabProps} {...env} style={{ ...tabProps.style, ...env.style }} className={cx(tabProps.className, current && css.tabActive)} title={[connection, label, name].filter(Boolean).join(' › ')}
+			// quand les onglets débordent, le défilement automatique de la molette avalerait le clic
+			onMouseDown={e => { if (e.button === 1) e.preventDefault() }}
 			onAuxClick={e => { if (e.button === 1) e.currentTarget.querySelector('button')?.click() }}>
 			<Icon size={14} /><span>{tab.title}</span>{connection && <small>{connection}</small>}
 			<TabCloseButton className={css.tabClose} aria-label={t.app.closeTab(tab.title ?? label)}><X size={14} /></TabCloseButton>

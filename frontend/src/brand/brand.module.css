@@ -2,3 +2,27 @@
 .logo b { font-weight: 500; }
 .logo svg { flex-shrink: 0; }
 .large { font-size: 60px; color: var(--accent-text); }
+
+/* La banane du logo s'épluche à force de clics. */
+.wobble { display: inline-flex; transform-origin: 60% 60%; }
+.wobble svg { overflow: visible; }
+
+.party { position: fixed; inset: 0; z-index: var(--z-dialog); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; background: var(--brand-soft); color: var(--fg); text-align: center; user-select: none; outline: none; animation: partyIn .6s cubic-bezier(.5, 0, .2, 1); }
+.party[data-state='closed'] { animation: partyOut .45s cubic-bezier(.5, 0, .8, .4) forwards; }
+/* l'écran s'ouvre depuis le logo, et s'y referme */
+@keyframes partyIn { from { clip-path: circle(0 at 36px 34px); } to { clip-path: circle(150% at 36px 34px); } }
+@keyframes partyOut { from { clip-path: circle(150% at 36px 34px); } to { clip-path: circle(0 at 36px 34px); } }
+.party > * { position: relative; flex-shrink: 0; }
+.party > .rays { position: absolute; left: 50%; top: 50%; width: 200vmax; height: 200vmax; margin: -100vmax; background: repeating-conic-gradient(color-mix(in srgb, var(--brand) 22%, transparent) 0 10deg, transparent 10deg 20deg); animation: turn 90s linear infinite; pointer-events: none; }
+@keyframes turn { to { rotate: 360deg; } }
+.partyTitle { margin: 0; font: italic 900 clamp(44px, 9vh, 88px)/1 'Roboto Condensed', 'Arial Narrow', sans-serif; letter-spacing: -.01em; color: var(--accent-text); }
+.partyTitle b { font-weight: 500; }
+.party > .bigBanana { flex: 0 1 560px; min-height: 0; width: 100%; max-width: 640px; overflow: visible; touch-action: none; animation: land .7s .15s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+@keyframes land { from { scale: .3; rotate: -40deg; opacity: 0; } }
+.bigBanana[data-done] { animation: cheer .6s .3s ease-in-out 2; }
+@keyframes cheer { 30% { translate: 0 -22px; rotate: -7deg; } 65% { translate: 0 0; rotate: 6deg; } }
+.strip { cursor: grab; outline: none; }
+.bigBanana:active, .bigBanana:active .strip { cursor: grabbing; }
+.strip:hover path { filter: brightness(1.05); }
+.strip:focus-visible .outline { stroke: var(--accent-text); stroke-width: 2; }
+.partyHint { font-size: 26px; font-weight: 700; }

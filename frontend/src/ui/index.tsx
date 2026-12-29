@@ -5,8 +5,10 @@ import { Group, Panel, Separator } from 'react-resizable-panels'
 import { create } from 'zustand'
 import { Banana } from '@/brand/Banana'
 import { t } from '@/i18n/fr'
+import { formatNumber } from '@/lib/format'
 import { messageOf } from '@/lib/query'
 import { cx } from './cx'
+import { EnvColor, useEnv, type Color } from './env'
 import { dismiss, toast, useToasts } from './toast'
 import css from './ui.module.css'
 
@@ -112,10 +114,10 @@ export function Header({ title, subtitle, children }: { title: string, subtitle?
 	return <header className={css.header}><div><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>{children}</header>
 }
 
-export function Tabs({ tabs, value, onChange }: { tabs: { id: string, label: string, content: ReactNode }[], value?: string, onChange?: (id: string) => void }) {
+export function Tabs({ tabs, value, onChange }: { tabs: { id: string, label: string, count?: number, content: ReactNode }[], value?: string, onChange?: (id: string) => void }) {
 	return (
 		<RTabs.Root className={css.tabPanel} {...(value ? { value, onValueChange: onChange } : { defaultValue: tabs[0].id })}>
-			<RTabs.List className={css.tabs}>{tabs.map(tab => <RTabs.Trigger key={tab.id} value={tab.id}>{tab.label}</RTabs.Trigger>)}</RTabs.List>
+			<RTabs.List className={css.tabs}>{tabs.map(tab => <RTabs.Trigger key={tab.id} value={tab.id}>{tab.label}{tab.count !== undefined && ` (${formatNumber(tab.count)})`}</RTabs.Trigger>)}</RTabs.List>
 			{/* les panneaux restent montés : une saisie en cours survit au changement d'onglet */}
 			{tabs.map(tab => <RTabs.Content key={tab.id} value={tab.id} forceMount tabIndex={-1} className={css.tabPanel}>{tab.content}</RTabs.Content>)}
 		</RTabs.Root>
@@ -150,22 +152,24 @@ export function Split({ id, children, detail, detailSize = 38 }: { id: string, c
 	)
 }
 
-export function DetailPanel({ title, actions, footer, onClose, children }: { title: string, actions?: ReactNode, footer?: ReactNode, onClose?: () => void, children: ReactNode }) {
+/** Avec `bare`, le contenu apporte son propre corps défilant et son pied. */
+export function DetailPanel({ title, actions, footer, onClose, bare, children }: { bare?: boolean, title: string, actions?: ReactNode, footer?: ReactNode, onClose?: () => void, children: ReactNode }) {
 	return (
 		<>
 			<div className={css.panelHead}><h2 title={title}>{title}</h2>{actions}{onClose && <IconButton icon={X} label={t.common.close} onClick={onClose} />}</div>
-			<div className={css.panelBody}>{children}</div>
+			{bare ? children : <div className={css.panelBody}>{children}</div>}
 			{footer && <div className={css.panelFoot}>{footer}</div>}
 		</>
 	)
 }
 
 export function Dialog({ title, open, onClose, children }: { title: string, open: boolean, onClose: () => void, children: ReactNode }) {
+	const env = useEnv()
 	return (
 		<RDialog.Root open={open} onOpenChange={o => { if (!o) onClose() }}>
 			<RDialog.Portal>
 				<RDialog.Overlay className={css.overlay} />
-				<RDialog.Content className={css.dialog} aria-describedby={undefined}><RDialog.Title>{title}</RDialog.Title>{children}</RDialog.Content>
+				<RDialog.Content {...env} className={css.dialog} aria-describedby={undefined}><RDialog.Title>{title}</RDialog.Title>{children}</RDialog.Content>
 			</RDialog.Portal>
 		</RDialog.Root>
 	)
@@ -198,14 +202,14 @@ function ConfirmDialog({ question }: { question: Question }) {
 	)
 }
 
-/** À monter une seule fois : infobulles, confirmations et notifications. */
-export function UiRoot({ children }: { children: ReactNode }) {
+/** À monter une seule fois : infobulles, confirmations et notifications. `color` est celle de l'onglet courant. */
+export function UiRoot({ color, children }: { color?: Color, children: ReactNode }) {
 	const question = useQuestion(s => s.current)
 	const toasts = useToasts(s => s.items)
 	return (
 		<Tooltip.Provider delayDuration={350}>
 			{children}
-			{question && <ConfirmDialog key={question.title + question.body} question={question} />}
+			<EnvColor value={color}>{question && <ConfirmDialog key={question.title + question.body} question={question} />}</EnvColor>
 			<div className={css.toasts} role="status">
 				{toasts.map(item => (
 					<div key={item.id} className={css.toast} data-level={item.level}>

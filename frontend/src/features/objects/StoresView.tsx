@@ -25,7 +25,7 @@ export function StoresView({ conn }: { conn: string }) {
 	const rows = useMemo(() => (query.data ?? []).filter(b => b.bucket.toLowerCase().includes(search.trim().toLowerCase())), [query.data, search])
 	const columns: Column<ObjectStore>[] = [
 		{ id: 'name', label: t.fields.name, width: 'minmax(140px, 1fr)', sort: b => b.bucket, render: b => <strong>{b.bucket}</strong> },
-		{ id: 'description', label: t.fields.description, width: 'minmax(120px, 2fr)', render: b => b.description },
+		{ id: 'description', label: t.fields.description, width: 'minmax(120px, 2fr)', sort: b => b.description ?? '', render: b => b.description },
 		{ id: 'ttl', label: t.kv.ttl, width: '110px', right: true, sort: b => b.ttl, render: b => formatDuration(b.ttl) },
 		{ id: 'size', label: t.common.size, width: '100px', right: true, sort: b => b.size, render: b => formatBytes(b.size) },
 		{ id: 'actions', label: '', width: '32px', render: b => <RowActions><IconButton danger icon={Trash2} label={t.kv.remove} onClick={() => void remove(b.bucket)} /></RowActions> },
@@ -34,7 +34,7 @@ export function StoresView({ conn }: { conn: string }) {
 		<Split id="stores" detail={creating && (
 			<ConfigForm title={t.kv.create} sections={storeSections} initial={newStore} editing={false} required="bucket" busy={create.isPending} onSave={c => create.mutate(c)} onClose={() => setCreating(false)} />
 		)}>
-			<Header title={t.objects.title} subtitle={t.objects.subtitle}><Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>{t.kv.create}</Button></Header>
+			<Header title={t.objects.title}><Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>{t.kv.create}</Button></Header>
 			<div className={css.toolbar}>
 				<SearchInput value={search} onChange={setSearch} />
 				<span className={css.spacer} />

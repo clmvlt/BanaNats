@@ -16,6 +16,7 @@ func setupDocRepoSuite(t *testing.T) *docRepoSuite {
 	s := &docRepoSuite{}
 	s.c1 = &Connection{
 		Name:          "c1",
+		Color:         "green",
 		Hosts:         []string{"localhost:4222"},
 		Subscriptions: make([]Subscription, 0),
 		Auth:          make([]Auth, 0),

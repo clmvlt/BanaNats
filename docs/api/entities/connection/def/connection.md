@@ -6,6 +6,8 @@ Connection  that manages one or more underlying NATS servers connections
 Connection {
 	id?: string
 	name: string
+	// "" | "green" | "teal" | "blue" | "purple" | "pink" | "red" | "orange" | "gray" | "#rrggbb"
+	color: string
 	hosts: string[]
 	inboxPrefix: string
 	subscriptions: Subscription[]

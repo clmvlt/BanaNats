@@ -77,6 +77,7 @@ func (a *App) importConnFromCliContext(cliContext clicontext.ImportedContextEntr
 	if isAlreadyImported {
 		newOne.Subscriptions = alreadyImported.Subscriptions
 		newOne.Id = alreadyImported.Id
+		newOne.Color = alreadyImported.Color
 	}
 	newOne.SetMetadata(IMPORT_METADATA_KEY_TYPE, IMPORT_TYPE_CLI)
 	newOne.SetMetadata(IMPORT_METADATA_KEY_PATH, cliContext.Path)

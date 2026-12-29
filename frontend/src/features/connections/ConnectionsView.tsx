@@ -9,19 +9,22 @@ import { t } from '@/i18n/fr'
 import { useAction } from '@/lib/query'
 import { Button, css, Dialog, Empty, Field, Header, IconButton, Input, Loaded, Split } from '@/ui'
 import { DataTable, RowActions, type Column } from '@/ui/DataTable'
+import { envProps } from '@/ui/env'
 import { ConnectionForm } from './ConnectionForm'
+import { useConnectionOrder } from './useConnectionOrder'
 import { useDeleteConnection } from './useDeleteConnection'
 
 const open = (id: string) => { expand(id); openTab('streams', id) }
 
 export function ConnectionsView() {
 	const query = useQuery({ queryKey: ['connections'], queryFn: api.list })
+	const { ordered } = useConnectionOrder(query.data ?? [])
 	const [creating, setCreating] = useState(false)
 	const [importing, setImporting] = useState(false)
 	const remove = useDeleteConnection()
 	const columns: Column<Connection>[] = [
-		{ id: 'name', label: t.fields.name, width: 'minmax(140px, 1fr)', sort: c => c.name, render: c => <strong>{c.name}</strong> },
-		{ id: 'hosts', label: t.connections.hosts, width: 'minmax(160px, 2fr)', render: c => <span className={css.mono}>{c.hosts?.join(', ')}</span> },
+		{ id: 'name', label: t.fields.name, width: 'minmax(140px, 1fr)', sort: c => c.name, render: c => <strong>{c.color && <span className={css.envDot} {...envProps(c.color)} />}{c.name}</strong> },
+		{ id: 'hosts', label: t.connections.hosts, width: 'minmax(160px, 2fr)', sort: c => c.hosts?.join(', ') ?? '', render: c => <span className={css.mono}>{c.hosts?.join(', ')}</span> },
 		{ id: 'actions', label: '', width: '66px', render: c => (
 			<RowActions>
 				<IconButton icon={SlidersHorizontal} label={t.connections.settings} onClick={() => openTab('connection', c.id)} />
@@ -37,8 +40,8 @@ export function ConnectionsView() {
 			<Loaded query={query}>{list => list.length === 0
 				? <Empty title={t.app.tagline}><Logo large /><p>{t.connections.empty}</p><p>{t.connections.localHint}</p><div className={css.actions}>{add}{importCli}</div></Empty>
 				: <>
-					<Header title={t.connections.title} subtitle={t.connections.subtitle}>{importCli}{add}</Header>
-					<DataTable label={t.connections.title} columns={columns} rows={list} rowKey={c => c.id} onActivate={c => open(c.id)} empty={<Empty icon={Server} />} />
+					<Header title={t.connections.title}>{importCli}{add}</Header>
+					<DataTable label={t.connections.title} columns={columns} rows={ordered} rowKey={c => c.id} onActivate={c => open(c.id)} empty={<Empty icon={Server} />} />
 				</>}</Loaded>
 			{importing && <ImportDialog onClose={() => setImporting(false)} />}
 		</Split>

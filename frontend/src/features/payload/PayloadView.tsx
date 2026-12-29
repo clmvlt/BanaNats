@@ -17,13 +17,10 @@ export function PayloadView({ payload, subject, format }: { payload: string, sub
 	const shown = useMemo(() => displayPayload(payload, format), [payload, format])
 	if (!payload) return <p className={css.soft}>{t.payload.empty}</p>
 	return (
-		<>
-			{shown.asText && <p className={css.note}>{t.payload.notJson}</p>}
-			<div className={css.editor}>
-				{format === MSG_FORMAT.CBOR ? <CborView payload={payload} subject={subject} />
-					: format === MSG_FORMAT.PROTOBUF ? <ProtobufView payload={payload} subject={subject} />
-						: <CodeEditor readOnly value={shown.text} language={shown.language} />}
-			</div>
-		</>
+		<div className={css.editor}>
+			{format === MSG_FORMAT.CBOR ? <CborView payload={payload} subject={subject} />
+				: format === MSG_FORMAT.PROTOBUF ? <ProtobufView payload={payload} subject={subject} />
+					: <CodeEditor readOnly value={shown.text} language={shown.language} />}
+		</div>
 	)
 }

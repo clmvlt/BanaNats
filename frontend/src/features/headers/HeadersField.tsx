@@ -22,7 +22,7 @@ export function HeadersField({ rows, onChange }: { rows: HeaderRow[], onChange: 
 
 	return (
 		<div className={css.field} role="group" aria-label={t.publish.headers}>
-			<span>{t.publish.headers}</span>
+			<div className={css.inline}><strong>{t.publish.headers}</strong><span className={css.spacer} /><Button icon={Plus} onClick={add}>{h.add}</Button></div>
 			{rows.map((row, i) => {
 				const error = headerError(row)
 				return (
@@ -38,7 +38,6 @@ export function HeadersField({ rows, onChange }: { rows: HeaderRow[], onChange: 
 					</div>
 				)
 			})}
-			<div><Button icon={Plus} onClick={add}>{h.add}</Button></div>
 		</div>
 	)
 }

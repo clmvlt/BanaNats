@@ -5,6 +5,7 @@ import { t } from '@/i18n/fr'
 import { queryClient, useAction } from '@/lib/query'
 import { link, useSessions } from '@/lib/socket'
 import { Button, css, DetailPanel, Field, Input, Select, SwitchField, Textarea } from '@/ui'
+import { ColorField } from './ColorField'
 import { activeAuth, editActiveAuth, metricsSource, newConnection, selectAuth, selectMetrics } from './model'
 
 const c = t.connections
@@ -61,6 +62,7 @@ export function ConnectionForm({ connection, onSaved, onClose }: { connection?: 
 				<h3>{t.fields.general}</h3>
 				<div className={css.stacked}>
 					<Field label={t.fields.name}><Input autoFocus={!connection} value={draft.name} onChange={e => set({ name: e.target.value })} /></Field>
+					<ColorField value={draft.color} onChange={color => set({ color })} />
 					<Field label={c.hosts} help={c.hostsHelp}><Textarea rows={2} value={hosts} onChange={e => setHosts(e.target.value)} /></Field>
 					<Field label={c.inbox} help={c.inboxHelp}><Input value={draft.inbox_prefix} onChange={e => set({ inbox_prefix: e.target.value })} /></Field>
 				</div>

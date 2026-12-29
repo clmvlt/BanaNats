@@ -1,8 +1,9 @@
+import { sortConnections } from '@/features/connections/model'
 import { del, get, getBlob, path, post, postVoid } from '@/lib/http'
 import type { CddlSchema } from '@/types/Cbor'
 import type { ProtoSchema } from '@/types/Protobuf'
 import type {
-	About, Bucket, CliImport, Config, Connection, ConsumerInfo, DeleteResult, KvEntry, Message,
+	About, Bucket, CliImport, Config, Connection, ConsumerInfo, DeleteResult, FollowPage, KvEntry, Message,
 	ObjectInfo, ObjectStore, StreamInfo,
 } from './types'
 
@@ -28,17 +29,15 @@ const decode = <T extends { payload: string | null }>(m: T): T & { payload: stri
 const encode = (m: Outgoing) => ({ ...m, payload: btoa(m.payload) })
 
 export const connections = {
-	list: () => get<Connection[]>('connection'),
+	list: async () => sortConnections(await get<Connection[]>('connection')),
 	save: (c: Connection) => post<Connection>(c.id ? path`connection/${c.id}` : 'connection', c),
 	remove: (id: string) => del(path`connection/${id}`),
 	importCli: (dir: string) => post<CliImport>('connection/import/nats-cli', { path: dir }),
 	publish: (id: string, message: Outgoing) => postVoid(path`connection/${id}/messages/publish`, encode(message)),
-	request: async (id: string, message: Outgoing, timeoutMs: number) =>
-		decode(await post<Message>(path`connection/${id}/request`, { ...encode(message), timeout_ms: timeoutMs })),
 }
 
 export const streams = {
-	list: (c: string) => get<StreamInfo[]>(path`connection/${c}/stream`),
+	list: (c: string, signal?: AbortSignal) => get<StreamInfo[]>(path`connection/${c}/stream`, signal),
 	get: (c: string, s: string) => get<StreamInfo>(path`connection/${c}/stream/${s}`),
 	create: (c: string, config: Config) => post<StreamInfo>(path`connection/${c}/stream`, config),
 	update: (c: string, s: string, config: Config) => post<StreamInfo>(path`connection/${c}/stream/${s}`, config),
@@ -50,6 +49,12 @@ export const streams = {
 		else if (filter.startSeq !== undefined) query.set('seq_start', String(filter.startSeq))
 		if (filter.subjects.length) query.set('subjects', filter.subjects.join(','))
 		return (await get<Message[]>(`${path`connection/${c}/stream/${s}/messages`}?${query}`, signal)).map(decode)
+	},
+	/** Messages qui portent cette valeur d'en-tête, à partir de `startSeq` ; `next` donne la suite. */
+	follow: async (c: string, s: string, header: string, value: string, startSeq: number, signal?: AbortSignal) => {
+		const query = new URLSearchParams({ header, value, seq_start: String(startSeq) })
+		const page = await get<FollowPage>(`${path`connection/${c}/stream/${s}/messages/follow`}?${query}`, signal)
+		return { ...page, messages: page.messages.map(decode) }
 	},
 	deleteMessages: (c: string, s: string, seqs: number[]) =>
 		post<DeleteResult>(path`connection/${c}/stream/${s}/messages/delete`, { seqs }),

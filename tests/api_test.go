@@ -102,6 +102,18 @@ func (s *ApiTestSuite) TestConnectionImport() {
 		Expect().Status(http.StatusOK)
 	r.JSON().Object().Value("connections").Array().Length().IsEqual(2)
 	r.JSON().Object().Value("imports").Array().Length().IsEqual(3)
+
+	// a new import keeps the color chosen in the app
+	imported := r.JSON().Object().Value("connections").Array().Value(0).Object().Raw()
+	id := imported["id"].(string)
+	imported["color"] = "red"
+	// the fixture points to certificates that do not exist
+	imported["hosts"], imported["tls_auth"] = []string{"nats://127.0.0.1:1"}, map[string]any{}
+	e.POST("/api/connection/" + id).WithJSON(imported).Expect().Status(http.StatusOK)
+	e.POST("/api/connection/import/nats-cli").
+		WithBytes([]byte(fmt.Sprintf(`{ "path": "%s" }`, "./clicontext"))).
+		Expect().Status(http.StatusOK)
+	e.GET("/api/connection/" + id).Expect().Status(http.StatusOK).JSON().Object().Value("color").IsEqual("red")
 }
 
 func (s *ApiTestSuite) TestMessagesSubscriptionRest() {
@@ -564,6 +576,53 @@ func (s *ApiTestSuite) TestStreamMessagesIndexAdvanced() {
 	s.deleteSeqRange("seek_stream", 80, 120)
 	s.Equal([]uint64{121, 122, 123}, messageSeqs(s.streamMessages(connId, "seek_stream", "start_time="+gap+"&interval=3")))
 	s.ensureNoConsumersPending(connId, "seek_stream")
+}
+
+func (s *ApiTestSuite) TestStreamMessagesFollowHeader() {
+	connId := s.defaultConn()
+	for _, name := range []string{"follow_a", "follow_b"} {
+		_, err := s.emptyStream(name, name)
+		s.Require().NoError(err)
+	}
+	publish := func(subject, header, value string) {
+		msg := nats.NewMsg(subject)
+		msg.Header[header] = []string{"other", value}
+		_, err := s.js.PublishMsg(s.ctx, msg)
+		s.Require().NoError(err)
+	}
+	follow := func(stream, query string) *httpexpect.Object {
+		return s.e.GET("/api/connection/" + connId + "/stream/" + stream + "/messages/follow").
+			WithQueryString(query).Expect().Status(http.StatusOK).JSON().Object()
+	}
+
+	publish("follow_a", "header-id", "42")
+	s.publishN("follow_a", 2100)
+	publish("follow_a", "header-id", "421")
+	publish("follow_a", "Header-Id", "42")
+	publish("follow_b", "header-id", "42")
+	s.deleteSeqRange("follow_a", 2, 50)
+
+	// a long stream is read in several requests
+	r := follow("follow_a", "header=header-id&value=42")
+	s.Equal([]uint64{1}, messageSeqs(r.Value("messages").Array()))
+	r.Value("done").IsEqual(false)
+	r.Value("next").IsEqual(2001)
+	r = follow("follow_a", "header=header-id&value=42&seq_start=2001")
+	s.Equal([]uint64{2103}, messageSeqs(r.Value("messages").Array()))
+	r.Value("done").IsEqual(true)
+	r.Value("next").IsEqual(2104)
+
+	// nothing new, then an arrival
+	r = follow("follow_a", "header=header-id&value=42&seq_start=2104")
+	r.Value("messages").Array().IsEmpty()
+	r.Value("next").IsEqual(2104)
+	publish("follow_a", "header-id", "42")
+	s.Equal([]uint64{2104}, messageSeqs(follow("follow_a", "header=header-id&value=42&seq_start=2104").Value("messages").Array()))
+
+	s.Equal([]uint64{1}, messageSeqs(follow("follow_b", "header=header-id&value=42").Value("messages").Array()))
+	s.e.GET("/api/connection/" + connId + "/stream/follow_a/messages/follow").Expect().Status(http.StatusUnprocessableEntity)
+	s.e.GET("/api/connection/" + connId + "/stream/missing/messages/follow").WithQueryString("header=a&value=b").Expect().Status(http.StatusNotFound)
+	s.ensureNoConsumersPending(connId, "follow_a")
 }
 
 func (s *ApiTestSuite) TestStreamMessagesDelete() {

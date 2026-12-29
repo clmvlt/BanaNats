@@ -17,9 +17,14 @@ export interface Auth {
 
 export interface Subscription { subject: string }
 
+/** Repère visuel d'une connexion ; les teintes sont dans tokens.css. */
+export type ConnectionColor = 'green' | 'teal' | 'blue' | 'purple' | 'pink' | 'red' | 'orange' | 'gray'
+
 export interface Connection {
 	id: string
 	name: string
+	/** Teinte de la palette, ou couleur libre au format #rrggbb. */
+	color: ConnectionColor | `#${string}` | ''
 	hosts: string[] | null
 	inbox_prefix: string
 	subscriptions: Subscription[] | null
@@ -82,6 +87,13 @@ export interface Message {
 	seq_num: number
 	received_at: string
 	headers: Record<string, string[]> | null
+}
+
+/** Une partie d'un stream, lue à la recherche d'un en-tête. */
+export interface FollowPage {
+	messages: Message[]
+	next: number
+	done: boolean
 }
 
 export interface DeleteResult {

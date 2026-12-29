@@ -2,7 +2,7 @@ import { normalizeWorkspaceModel, type TabNode, type TabsetNode, type WorkspaceM
 import { KINDS } from './kinds'
 
 export type TabKind =
-	| 'home' | 'connection' | 'send' | 'streams' | 'stream' | 'kv' | 'bucket' | 'objects' | 'store'
+	| 'home' | 'connection' | 'send' | 'streams' | 'stream' | 'follow' | 'kv' | 'bucket' | 'objects' | 'store'
 	| 'journal' | 'settings' | 'about'
 
 export interface Tab { kind: TabKind, conn?: string, name?: string }
